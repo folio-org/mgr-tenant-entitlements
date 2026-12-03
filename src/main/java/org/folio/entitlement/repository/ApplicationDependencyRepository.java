@@ -1,5 +1,6 @@
 package org.folio.entitlement.repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import org.folio.entitlement.domain.entity.ApplicationDependencyEntity;
@@ -20,6 +21,8 @@ public interface ApplicationDependencyRepository
    * application upgrade.
    */
   List<ApplicationDependencyEntity> findByParentNameIn(List<String> parentNames);
+
+  List<ApplicationDependencyEntity> findByParentNameInAndOptionalIsFalse(Collection<String> parentNames);
 
   @Query(nativeQuery = true, value = """
     WITH RECURSIVE dependencies AS (

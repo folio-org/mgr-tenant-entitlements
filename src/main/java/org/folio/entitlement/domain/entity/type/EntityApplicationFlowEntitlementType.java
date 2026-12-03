@@ -6,5 +6,6 @@ public enum EntityApplicationFlowEntitlementType {
   REVOKE,
   UPGRADE,
   PLATFORM_ENTITLE,
-  PLATFORM_UPGRADE
+  PLATFORM_UPGRADE,
+  PLATFORM_REVOKE
 }

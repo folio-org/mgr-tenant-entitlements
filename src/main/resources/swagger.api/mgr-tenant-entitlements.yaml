@@ -227,7 +227,36 @@ paths:
           $ref: '#/components/responses/conflictResponse'
         '500':
           $ref: '#/components/responses/internalServerErrorResponse'
+    delete:
+      summary: "Revoke the entitled versions of platform-scoped applications"
+      description: |
+        Revoke the entitled versions of platform-scoped applications.
 
+        Fails with 409 Conflict and a Retry-After header under the same conditions as POST.
+      operationId: revokePlatformEntitlement
+      tags:
+        - platform-entitlement
+      parameters:
+        - $ref: '#/components/parameters/x-okapi-token'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/platformEntitlementRequestBody'
+      responses:
+        '200':
+          description: 'The entitled platform application version is revoked'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/extendedPlatformEntitlements'
+        '400':
+          $ref: '#/components/responses/badRequestResponse'
+        '409':
+          $ref: '#/components/responses/conflictResponse'
+        '500':
+          $ref: '#/components/responses/internalServerErrorResponse'
   /entitlements/{tenantName}/applications:
     get:
       operationId: findEntitledApplicationsByTenantName
