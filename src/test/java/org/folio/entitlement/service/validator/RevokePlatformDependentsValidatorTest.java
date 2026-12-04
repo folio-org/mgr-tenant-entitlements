@@ -65,8 +65,9 @@ class RevokePlatformDependentsValidatorTest {
       .satisfies(ex -> assertThat(((RequestValidationException) ex).getErrorParameters())
         .singleElement()
         .satisfies(p -> {
-          assertThat(p.getKey()).isEqualTo(getName(PARENT_V1));
-          assertThat(p.getValue()).isEqualTo("Application has entitle platform dependent: " + DEP_V1);
+          assertThat(p.getKey()).isEqualTo(DEP_V1);
+          assertThat(p.getValue()).isEqualTo(
+            "Requires " + getName(PARENT_V1) + " " + getVersion(PARENT_V1) + ", which the revoke does not satisfy");
         }));
   }
 
@@ -82,7 +83,7 @@ class RevokePlatformDependentsValidatorTest {
       .hasMessage("Platform applications have dependents ")
       .satisfies(ex -> assertThat(((RequestValidationException) ex).getErrorParameters())
         .singleElement()
-        .satisfies(p -> assertThat(p.getKey()).isEqualTo(getName(PARENT_V1))));
+        .satisfies(p -> assertThat(p.getKey()).isEqualTo(DEP_V1)));
   }
 
   @Test
@@ -96,10 +97,8 @@ class RevokePlatformDependentsValidatorTest {
       .isInstanceOf(RequestValidationException.class)
       .satisfies(ex -> assertThat(((RequestValidationException) ex).getErrorParameters())
         .hasSize(2)
-        .extracting("value")
-        .containsExactlyInAnyOrder(
-          "Application has entitle platform dependent: " + DEP_V1,
-          "Application has entitle platform dependent: " + dep2));
+        .extracting("key")
+        .containsExactlyInAnyOrder(DEP_V1, dep2));
   }
 
   private static PlatformApplicationDependencyEntity dependency(String applicationId, String parentId) {

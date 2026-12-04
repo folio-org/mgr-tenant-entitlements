@@ -29,8 +29,9 @@ public class RevokePlatformDependentsValidator extends DatabaseLoggingStage<Comm
         .equals(versionsByName.get(dependency.getApplicationName()), dependency.getApplicationVersion()))
       .filter(dependency -> StringUtils
         .equals(versionsByName.get(dependency.getParentName()), dependency.getParentVersion()))
-      .map(dependency -> new Parameter().key(dependency.getParentName())
-        .value("Application has entitle platform dependent: " + dependency.getApplicationId()))
+      .map(dependency -> new Parameter().key(dependency.getApplicationId())
+        .value("Requires " + dependency.getParentName() + " " + dependency.getParentVersion()
+          + ", which the revoke does not satisfy"))
       .toList();
 
     if (!violations.isEmpty()) {

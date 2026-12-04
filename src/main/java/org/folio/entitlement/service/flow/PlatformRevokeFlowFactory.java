@@ -5,9 +5,9 @@ import static org.folio.entitlement.domain.model.CommonStageContext.PARAM_REQUES
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.folio.entitlement.domain.model.EntitlementRequest;
-import org.folio.entitlement.service.stage.ApplicationDescriptorLoader;
 import org.folio.entitlement.service.stage.FinishedFlowFinalizer;
 import org.folio.entitlement.service.stage.FlowInitializer;
+import org.folio.entitlement.service.validator.PlatformApplicationsValidator;
 import org.folio.entitlement.service.validator.PlatformDistinctApplicationsValidator;
 import org.folio.entitlement.service.validator.PlatformEntitlementExistToRevokeValidator;
 import org.folio.entitlement.service.validator.RevokePlatformDependentsValidator;
@@ -23,10 +23,10 @@ public class PlatformRevokeFlowFactory implements FlowFactory {
 
   private final FlowInitializer flowInitializer;
   private final PlatformDistinctApplicationsValidator distinctApplicationsValidator;
+  private final PlatformApplicationsValidator applicationsValidator;
+  private final PlatformEntitlementExistToRevokeValidator platformEntitlementExistToRevokeValidator;
   private final RevokePlatformDependentsValidator platformDependentsValidator;
   private final RevokeTenantDependentsValidator tenantDependentsValidator;
-  private final PlatformEntitlementExistToRevokeValidator platformEntitlementExistToRevokeValidator;
-  private final ApplicationDescriptorLoader applicationDescriptorLoader;
   private final ApplicationFlowQueuingStage applicationFlowQueuingStage;
   private final BaseApplicationsFlowProvider applicationsFlowProvider;
 
@@ -42,7 +42,7 @@ public class PlatformRevokeFlowFactory implements FlowFactory {
       .stage(platformEntitlementExistToRevokeValidator)
       .stage(platformDependentsValidator)
       .stage(tenantDependentsValidator)
-      .stage(applicationDescriptorLoader)
+      .stage(applicationsValidator)
       .stage(applicationFlowQueuingStage)
       .stage(DynamicStage.of(applicationsFlowProvider.getName(), applicationsFlowProvider::createFlow))
       .stage(finishedFlowFinalizer);
