@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
-public class PlatformEntitlementExistValidator extends DatabaseLoggingStage<CommonStageContext> {
+public class PlatformEntitlementExistToRevokeValidator extends DatabaseLoggingStage<CommonStageContext> {
 
   private final PlatformEntitlementRepository repository;
 

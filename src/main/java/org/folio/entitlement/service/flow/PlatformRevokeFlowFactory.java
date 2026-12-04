@@ -9,7 +9,7 @@ import org.folio.entitlement.service.stage.ApplicationDescriptorLoader;
 import org.folio.entitlement.service.stage.FinishedFlowFinalizer;
 import org.folio.entitlement.service.stage.FlowInitializer;
 import org.folio.entitlement.service.validator.PlatformDistinctApplicationsValidator;
-import org.folio.entitlement.service.validator.PlatformEntitlementExistValidator;
+import org.folio.entitlement.service.validator.PlatformEntitlementExistToRevokeValidator;
 import org.folio.entitlement.service.validator.RevokePlatformDependentsValidator;
 import org.folio.flow.api.DynamicStage;
 import org.folio.flow.api.Flow;
@@ -24,7 +24,7 @@ public class PlatformRevokeFlowFactory implements FlowFactory {
   private final PlatformDistinctApplicationsValidator distinctApplicationsValidator;
   private final RevokePlatformDependentsValidator platformDependentsValidator;
   private final RevokePlatformDependentsValidator tenantDependentsValidator;
-  private final PlatformEntitlementExistValidator platformEntitlementExistValidator;
+  private final PlatformEntitlementExistToRevokeValidator platformEntitlementExistToRevokeValidator;
   private final ApplicationDescriptorLoader applicationDescriptorLoader;
   private final ApplicationFlowQueuingStage applicationFlowQueuingStage;
   private final BaseApplicationsFlowProvider applicationsFlowProvider;
@@ -38,7 +38,7 @@ public class PlatformRevokeFlowFactory implements FlowFactory {
       .id(UUID.randomUUID())
       .stage(flowInitializer)
       .stage(distinctApplicationsValidator)
-      .stage(platformEntitlementExistValidator)
+      .stage(platformEntitlementExistToRevokeValidator)
       .stage(platformDependentsValidator)
       .stage(tenantDependentsValidator)
       .stage(applicationDescriptorLoader)
