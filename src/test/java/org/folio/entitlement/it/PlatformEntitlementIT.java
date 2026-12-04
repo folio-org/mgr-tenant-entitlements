@@ -257,9 +257,9 @@ class PlatformEntitlementIT extends BaseIntegrationTest {
   void upgrade_negative_incompatibleTenantDependentRejectsUpgradeAndAppliesNoChange() throws Exception {
     var result = upgradePlatform(PLATFORM_APP_V2);
 
-    expectStageFailure(result, "PlatformTenantDependentsValidator",
+    expectStageFailure(result, "UpgradePlatformTenantDependentsValidator",
       "Platform application upgrade is incompatible with dependent applications");
-    expectStageFailure(result, "PlatformTenantDependentsValidator",
+    expectStageFailure(result, "UpgradePlatformTenantDependentsValidator",
       "folio-app3-3.0.0, value: Requires platform-app ^1.0.0, which the upgrade to 2.0.0 does not satisfy");
     assertPlatformFlow(getFlow(flowIdFromHeader(result)),
       ExecutionStatus.CANCELLED, EntitlementRequestType.PLATFORM_UPGRADE);
@@ -272,9 +272,9 @@ class PlatformEntitlementIT extends BaseIntegrationTest {
   void upgrade_negative_incompatiblePlatformDependentRejectsUpgradeAndAppliesNoChange() throws Exception {
     var result = upgradePlatform(PLATFORM_APP_V2);
 
-    expectStageFailure(result, "PlatformDependentsValidator",
+    expectStageFailure(result, "UpgradePlatformDependentsValidator",
       "Platform application upgrade is incompatible with dependent applications");
-    expectStageFailure(result, "PlatformDependentsValidator",
+    expectStageFailure(result, "UpgradePlatformDependentsValidator",
       "platform-app2-1.0.0, value: Requires platform-app ^1.0.0, which the upgrade to 2.0.0 does not satisfy");
     assertPlatformFlow(getFlow(flowIdFromHeader(result)),
       ExecutionStatus.CANCELLED, EntitlementRequestType.PLATFORM_UPGRADE);

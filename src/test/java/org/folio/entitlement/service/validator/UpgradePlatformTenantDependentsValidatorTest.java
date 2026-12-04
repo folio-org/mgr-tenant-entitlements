@@ -25,11 +25,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 @UnitTest
 @ExtendWith(MockitoExtension.class)
-class PlatformTenantDependentsValidatorTest {
+class UpgradePlatformTenantDependentsValidatorTest {
 
   private static final UUID OTHER_TENANT_ID = UUID.fromString("0fa1b2c3-1111-4222-8333-444455556666");
 
-  @InjectMocks private PlatformTenantDependentsValidator validator;
+  @InjectMocks private UpgradePlatformTenantDependentsValidator validator;
   @Mock private ApplicationDependencyRepository dependencyRepository;
 
   @Test

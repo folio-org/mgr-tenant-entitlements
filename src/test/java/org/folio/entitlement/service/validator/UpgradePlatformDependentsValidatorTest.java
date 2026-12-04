@@ -23,9 +23,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 @UnitTest
 @ExtendWith(MockitoExtension.class)
-class PlatformDependentsValidatorTest {
+class UpgradePlatformDependentsValidatorTest {
 
-  @InjectMocks private PlatformDependentsValidator validator;
+  @InjectMocks private UpgradePlatformDependentsValidator validator;
   @Mock private PlatformApplicationDependencyRepository dependencyRepository;
 
   @Test
