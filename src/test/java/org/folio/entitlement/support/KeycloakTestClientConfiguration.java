@@ -20,6 +20,7 @@ import static org.springframework.http.HttpMethod.OPTIONS;
 import static org.springframework.http.HttpMethod.PATCH;
 import static org.springframework.http.HttpMethod.POST;
 import static org.springframework.http.HttpMethod.PUT;
+import static org.springframework.http.HttpMethod.QUERY;
 import static org.springframework.http.HttpMethod.TRACE;
 import static org.springframework.http.MediaType.APPLICATION_FORM_URLENCODED_VALUE;
 import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
@@ -74,7 +75,7 @@ public class KeycloakTestClientConfiguration {
   public static final class KeycloakTestClient {
 
     public static final List<HttpMethod> ALL_HTTP_METHODS =
-      List.of(DELETE, GET, HEAD, OPTIONS, PATCH, POST, PUT, TRACE);
+      List.of(DELETE, GET, HEAD, OPTIONS, PATCH, POST, PUT, QUERY, TRACE);
 
     private static final Map<String, Entry<String, String>> REALM_CREDENTIALS_MAP = Map.of(
       "test", new SimpleImmutableEntry<>("test-login-application", "test-login-application-secret"),
