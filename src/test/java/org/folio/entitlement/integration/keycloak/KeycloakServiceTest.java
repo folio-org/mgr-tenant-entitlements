@@ -148,7 +148,7 @@ class KeycloakServiceTest {
       when(keycloakModuleDescriptorMapper.map(currModuleDescriptor, true)).thenReturn(currMappings);
       when(keycloakModuleDescriptorMapper.map(prevModuleDescriptor, true)).thenReturn(prevMappings);
 
-      mockScopesCreation("GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "TRACE");
+      mockScopesCreation("GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "TRACE", "QUERY");
       mockResourceCreation(resource("/r2", getScopeId("GET")));
 
       var r3Resource = resource(randomUUID(), "/r3", scope(getScopeId("PUT"), "PUT"));
@@ -258,7 +258,7 @@ class KeycloakServiceTest {
       when(authorizationResource.scopes().scopes()).thenReturn(emptyList()).thenReturn(ALL_SCOPES);
       when(keycloakModuleDescriptorMapper.map(currModuleDescriptor, true)).thenReturn(currMappings);
       mockScopeCreation(scope("GET"), 409, response -> {});
-      mockScopesCreation("HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "TRACE");
+      mockScopesCreation("HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "TRACE", "QUERY");
       mockResourceCreation(resource(null, "/r1", scopeWithId("POST")));
       mockResourceCreation(resource(null, "/r2", scopeWithId("GET")));
 
@@ -343,7 +343,7 @@ class KeycloakServiceTest {
       when(keycloak.proxy(AuthorizationResource.class, KEYCLOAK_PROXY_URL)).thenReturn(authorizationResource);
       when(authorizationResource.scopes().scopes()).thenReturn(emptyList());
       when(authorizationResource.scopes().create(scope("GET"))).thenThrow(new RuntimeException("Error"));
-      mockScopesCreation("HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "TRACE");
+      mockScopesCreation("HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "TRACE", "QUERY");
 
       var currentDescriptor = moduleDescriptor("mod-foo-1.2.0");
       assertThatThrownBy(() -> keycloakService.updateAuthResources(null, currentDescriptor, TENANT_NAME))
@@ -366,7 +366,7 @@ class KeycloakServiceTest {
       when(keycloak.proxy(AuthorizationResource.class, KEYCLOAK_PROXY_URL)).thenReturn(authorizationResource);
       when(authorizationResource.scopes().scopes()).thenReturn(emptyList());
       mockScopeCreation(scope("GET"), 502, resp -> when(resp.getStatusInfo()).thenReturn(BAD_GATEWAY));
-      mockScopesCreation("HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "TRACE");
+      mockScopesCreation("HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "TRACE", "QUERY");
 
       var currentDescriptor = moduleDescriptor("mod-foo-1.2.0");
       var prevDescriptor = moduleDescriptor("mod-foo-1.1.0");
@@ -703,7 +703,8 @@ class KeycloakServiceTest {
       scope(randomUUID(), "PATCH"),
       scope(randomUUID(), "DELETE"),
       scope(randomUUID(), "OPTIONS"),
-      scope(randomUUID(), "TRACE")
+      scope(randomUUID(), "TRACE"),
+      scope(randomUUID(), "QUERY")
     );
 
     static final String KEYCLOAK_URL = "http://test-keycloak";
