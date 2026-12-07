@@ -1,7 +1,9 @@
 package org.folio.entitlement.service.stage;
 
 import lombok.RequiredArgsConstructor;
+import org.folio.common.utils.SemverUtils;
 import org.folio.entitlement.domain.model.ApplicationStageContext;
+import org.folio.entitlement.repository.PlatformEntitlementRepository;
 import org.folio.entitlement.service.PlatformApplicationDependencyService;
 import org.springframework.stereotype.Component;
 
@@ -10,12 +12,14 @@ import org.springframework.stereotype.Component;
 public class PlatformApplicationDependencyCleaner extends DatabaseLoggingStage<ApplicationStageContext> {
 
   private final PlatformApplicationDependencyService dependencyService;
+  private final PlatformEntitlementRepository entitlementRepository;
 
   @Override
   public void execute(ApplicationStageContext context) {
-    if (context.isPlatformApplicationRevoked()) {
-      dependencyService.deleteDependencies(context.getApplicationId(),
-        context.getApplicationDescriptor().getDependencies());
+    var applicationId = context.getApplicationId();
+    if (entitlementRepository.existsById(SemverUtils.getName(applicationId))) {
+      context.withPlatformApplicationRevoked();
+      dependencyService.deleteDependencies(applicationId, context.getApplicationDescriptor().getDependencies());
     }
   }
 
