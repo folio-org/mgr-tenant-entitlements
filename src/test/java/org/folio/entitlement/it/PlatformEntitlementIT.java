@@ -431,6 +431,9 @@ class PlatformEntitlementIT extends BaseIntegrationTest {
     upgradePlatform(PLATFORM_APP_V2)
       .andExpect(status().isConflict())
       .andExpect(header().string(RETRY_AFTER, DEFAULT_RETRY_AFTER_SECONDS));
+    revokePlatform(PLATFORM_APP_V1)
+      .andExpect(status().isConflict())
+      .andExpect(header().string(RETRY_AFTER, DEFAULT_RETRY_AFTER_SECONDS));
 
     // only the prepared tenant flow exists: the rejected requests created no flow
     assertThat(flowCount()).isEqualTo(1);
@@ -456,6 +459,9 @@ class PlatformEntitlementIT extends BaseIntegrationTest {
         .andExpect(status().isConflict())
         .andExpect(header().string(RETRY_AFTER, DEFAULT_RETRY_AFTER_SECONDS));
       upgradePlatform(PLATFORM_APP_V2)
+        .andExpect(status().isConflict())
+        .andExpect(header().string(RETRY_AFTER, DEFAULT_RETRY_AFTER_SECONDS));
+      revokePlatform(PLATFORM_APP_V1)
         .andExpect(status().isConflict())
         .andExpect(header().string(RETRY_AFTER, DEFAULT_RETRY_AFTER_SECONDS));
 
