@@ -24,7 +24,7 @@ public class PlatformRevokeFlowFactory implements FlowFactory {
   private final FlowInitializer flowInitializer;
   private final PlatformDistinctApplicationsValidator distinctApplicationsValidator;
   private final PlatformApplicationsValidator applicationsValidator;
-  private final RevokePlatformVersionValidator platformEntitlementExistToRevokeValidator;
+  private final RevokePlatformVersionValidator platformVersionValidator;
   private final RevokePlatformDependentsValidator platformDependentsValidator;
   private final RevokeTenantDependentsValidator tenantDependentsValidator;
   private final ApplicationFlowQueuingStage applicationFlowQueuingStage;
@@ -39,7 +39,7 @@ public class PlatformRevokeFlowFactory implements FlowFactory {
       .id(UUID.randomUUID())
       .stage(flowInitializer)
       .stage(distinctApplicationsValidator)
-      .stage(platformEntitlementExistToRevokeValidator)
+      .stage(platformVersionValidator)
       .stage(platformDependentsValidator)
       .stage(tenantDependentsValidator)
       .stage(applicationsValidator)
