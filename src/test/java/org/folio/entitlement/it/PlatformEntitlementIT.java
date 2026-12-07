@@ -315,6 +315,88 @@ class PlatformEntitlementIT extends BaseIntegrationTest {
   }
 
   @Test
+  @Sql("classpath:/sql/platform/platform-entitlement-v1.sql")
+  @WireMockStub(scripts = STUB_PLATFORM_APP)
+  void revoke_positive_platformApplicationIsRevokedAndFlowRecordIsStored() throws Exception {
+    var result = revokePlatform(PLATFORM_APP_V1).andExpect(status().isOk())
+      .andExpect(jsonPath("$.flowId", notNullValue()))
+      .andExpect(jsonPath("$.totalRecords", is(1)))
+      .andExpect(jsonPath("$.platformEntitlements[*].applicationId", contains(PLATFORM_APP_V1)))
+      .andReturn();
+
+    assertPlatformFlow(getFlow(flowIdFromBody(result)),
+      ExecutionStatus.FINISHED, EntitlementRequestType.PLATFORM_REVOKE);
+    assertThat(platformApplicationIds()).isEmpty();
+    assertThat(platformDependencies()).isEmpty();
+  }
+
+  @Test
+  @Sql("classpath:/sql/platform/platform-entitlement-v1.sql")
+  @WireMockStub(scripts = STUB_PLATFORM_APP)
+  void revoke_positive_retryAfterCompletedRevokeIsIdempotent() throws Exception {
+    revokePlatform(PLATFORM_APP_V1).andExpect(status().isOk());
+    assertThat(platformApplicationIds()).isEmpty();
+
+    var result = revokePlatform(PLATFORM_APP_V1).andExpect(status().isOk())
+      .andExpect(jsonPath("$.totalRecords", is(1)))
+      .andExpect(jsonPath("$.platformEntitlements[*].applicationId", contains(PLATFORM_APP_V1)))
+      .andReturn();
+
+    assertPlatformFlow(getFlow(flowIdFromBody(result)),
+      ExecutionStatus.FINISHED, EntitlementRequestType.PLATFORM_REVOKE);
+    assertThat(platformApplicationIds()).isEmpty();
+  }
+
+  @Test
+  @Sql("classpath:/sql/platform/platform-entitlement-v1.sql")
+  @WireMockStub(scripts = STUB_PLATFORM_APP_V2)
+  void revoke_negative_differentVersionIsEntitledRejectsRequest() throws Exception {
+    var result = revokePlatform(PLATFORM_APP_V2);
+
+    expectStageFailure(result, "RevokePlatformVersionValidator",
+      "Invalid applications provided for platform revoke");
+    expectStageFailure(result, "RevokePlatformVersionValidator",
+      PLATFORM_APP_V2 + ", value: Another version of the application is entitled: " + PLATFORM_APP_V1);
+    assertPlatformFlow(getFlow(flowIdFromHeader(result)),
+      ExecutionStatus.CANCELLED, EntitlementRequestType.PLATFORM_REVOKE);
+    assertThat(platformApplicationIds()).containsExactly(PLATFORM_APP_V1);
+  }
+
+  @Test
+  @Sql("classpath:/sql/platform/platform-entitlement-with-dependent.sql")
+  @WireMockStub(scripts = STUB_PLATFORM_APP)
+  void revoke_negative_tenantDependentBlocksRevokeAndAppliesNoChange() throws Exception {
+    var result = revokePlatform(PLATFORM_APP_V1);
+
+    expectStageFailure(result, "RevokeTenantDependentsValidator",
+      "Platform application revoke is incompatible with tenant dependent applications");
+    expectStageFailure(result, "RevokeTenantDependentsValidator",
+      "folio-app3-3.0.0, value: Requires platform-app ^1.0.0, which the revoke does not satisfy");
+    assertPlatformFlow(getFlow(flowIdFromHeader(result)),
+      ExecutionStatus.CANCELLED, EntitlementRequestType.PLATFORM_REVOKE);
+    assertThat(platformApplicationIds()).containsExactly(PLATFORM_APP_V1);
+  }
+
+  @Test
+  @Sql("classpath:/sql/platform/platform-apps-v1-entitled-with-dependencies.sql")
+  @WireMockStub(scripts = STUB_PLATFORM_APP)
+  void revoke_negative_platformDependentBlocksRevokeAndAppliesNoChange() throws Exception {
+    var result = revokePlatform(PLATFORM_APP_V1);
+
+    expectStageFailure(result, "RevokePlatformDependentsValidator",
+      "Platform applications have dependents");
+    expectStageFailure(result, "RevokePlatformDependentsValidator",
+      "platform-app2-1.0.0, value: Requires platform-app ^1.0.0, which the revoke does not satisfy");
+    assertPlatformFlow(getFlow(flowIdFromHeader(result)),
+      ExecutionStatus.CANCELLED, EntitlementRequestType.PLATFORM_REVOKE);
+    assertThat(platformApplicationIds())
+      .containsExactlyInAnyOrder(PLATFORM_BASE_V1, PLATFORM_APP_V1, PLATFORM_APP2_V1);
+    assertThat(platformDependencies()).containsExactlyInAnyOrder(
+      tuple(PLATFORM_APP_V1, "platform-base", "^1.0.0"),
+      tuple(PLATFORM_APP2_V1, "platform-app", "^1.0.0"));
+  }
+
+  @Test
   void tenantOperations_negative_rejectedWhilePlatformOperationHoldsLock() {
     whileHoldingPlatformLock(() -> {
       for (var request : tenantWriteRequests()) {
@@ -413,6 +495,10 @@ class PlatformEntitlementIT extends BaseIntegrationTest {
 
   private ResultActions upgradePlatform(String... applicationIds) throws Exception {
     return mockMvc.perform(withBody(put(path(PLATFORM_PATH)), platformBody(applicationIds)));
+  }
+
+  private ResultActions revokePlatform(String... applicationIds) throws Exception {
+    return mockMvc.perform(withBody(delete(path(PLATFORM_PATH)), platformBody(applicationIds)));
   }
 
   private List<Tuple> platformDependencies() {

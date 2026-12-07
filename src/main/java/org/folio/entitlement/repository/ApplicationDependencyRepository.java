@@ -22,8 +22,6 @@ public interface ApplicationDependencyRepository
    */
   List<ApplicationDependencyEntity> findByParentNameIn(List<String> parentNames);
 
-  List<ApplicationDependencyEntity> findByParentNameInAndOptionalIsFalse(Collection<String> parentNames);
-
   @Query(nativeQuery = true, value = """
     WITH RECURSIVE dependencies AS (
       SELECT base.*

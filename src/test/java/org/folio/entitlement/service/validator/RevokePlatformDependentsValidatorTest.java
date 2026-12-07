@@ -9,7 +9,7 @@ import static org.folio.entitlement.domain.dto.EntitlementRequestType.PLATFORM_R
 import static org.folio.entitlement.service.flow.PlatformTestValues.platformContext;
 import static org.folio.entitlement.service.flow.PlatformTestValues.platformRequest;
 import static org.folio.entitlement.support.TestConstants.OKAPI_TOKEN;
-import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
@@ -36,7 +36,7 @@ class RevokePlatformDependentsValidatorTest {
 
   @Test
   void execute_positive_noDependentsFound() {
-    when(dependencyRepository.findByParentNameInAndOptionalIsFalse(anyCollection())).thenReturn(List.of());
+    when(dependencyRepository.findByParentNameIn(anyList())).thenReturn(List.of());
     var context = platformContext(platformRequest(PLATFORM_REVOKE, OKAPI_TOKEN, PARENT_V1));
 
     assertThatCode(() -> validator.execute(context)).doesNotThrowAnyException();
@@ -44,8 +44,8 @@ class RevokePlatformDependentsValidatorTest {
 
   @Test
   void execute_positive_dependentIsRevokedBySameRequest() {
-    // Both parent and its dependent are in the same revoke request with matching versions
-    when(dependencyRepository.findByParentNameInAndOptionalIsFalse(anyCollection()))
+    // Dependent name is in the revoke request — skipped regardless of version
+    when(dependencyRepository.findByParentNameIn(anyList()))
       .thenReturn(List.of(dependency(DEP_V1, PARENT_V1)));
     var context = platformContext(platformRequest(PLATFORM_REVOKE, OKAPI_TOKEN, PARENT_V1, DEP_V1));
 
@@ -55,7 +55,7 @@ class RevokePlatformDependentsValidatorTest {
   @Test
   void execute_negative_dependentNotRevoked() {
     // The dependent is not in the revoke request and depends on the exact version being revoked
-    when(dependencyRepository.findByParentNameInAndOptionalIsFalse(anyCollection()))
+    when(dependencyRepository.findByParentNameIn(anyList()))
       .thenReturn(List.of(dependency(DEP_V1, PARENT_V1)));
     var context = platformContext(platformRequest(PLATFORM_REVOKE, OKAPI_TOKEN, PARENT_V1));
 
@@ -72,24 +72,9 @@ class RevokePlatformDependentsValidatorTest {
   }
 
   @Test
-  void execute_negative_entitledVersionDiffersFromRevokedDependent() {
-    // Revoking DEP_V2 and PARENT_V1, but the entitled version DEP_V1 still depends on PARENT_V1
-    when(dependencyRepository.findByParentNameInAndOptionalIsFalse(anyCollection()))
-      .thenReturn(List.of(dependency(DEP_V1, PARENT_V1)));
-    var context = platformContext(platformRequest(PLATFORM_REVOKE, OKAPI_TOKEN, PARENT_V1, DEP_V2));
-
-    assertThatThrownBy(() -> validator.execute(context))
-      .isInstanceOf(RequestValidationException.class)
-      .hasMessage("Platform applications have dependents ")
-      .satisfies(ex -> assertThat(((RequestValidationException) ex).getErrorParameters())
-        .singleElement()
-        .satisfies(p -> assertThat(p.getKey()).isEqualTo(DEP_V1)));
-  }
-
-  @Test
   void execute_negative_multipleViolationsAllReported() {
     var dep2 = "platform-dep2-1.0.0";
-    when(dependencyRepository.findByParentNameInAndOptionalIsFalse(anyCollection()))
+    when(dependencyRepository.findByParentNameIn(anyList()))
       .thenReturn(List.of(dependency(DEP_V1, PARENT_V1), dependency(dep2, PARENT_V1)));
     var context = platformContext(platformRequest(PLATFORM_REVOKE, OKAPI_TOKEN, PARENT_V1));
 

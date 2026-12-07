@@ -22,17 +22,18 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 @UnitTest
 @ExtendWith(MockitoExtension.class)
-class PlatformEntitlementExistToRevokeValidatorTest {
+class RevokePlatformVersionValidatorTest {
 
   private static final String APP_V1 = "app-platform-1.0.0";
   private static final String APP_V2 = "app-platform-2.0.0";
   private static final String OTHER_V1 = "other-platform-1.0.0";
+  private static final String OTHER_V2 = "other-platform-2.0.0";
 
-  @InjectMocks private PlatformEntitlementExistToRevokeValidator validator;
+  @InjectMocks private RevokePlatformVersionValidator validator;
   @Mock private PlatformEntitlementRepository repository;
 
   @Test
-  void execute_positive_allApplicationsAreEntitled() {
+  void execute_positive_requestedVersionIsEntitled() {
     when(repository.findAllById(List.of("app-platform"))).thenReturn(List.of(PlatformEntitlementEntity.of(APP_V1)));
     var context = platformContext(platformRequest(PLATFORM_REVOKE, OKAPI_TOKEN, APP_V1));
 
@@ -40,7 +41,7 @@ class PlatformEntitlementExistToRevokeValidatorTest {
   }
 
   @Test
-  void execute_positive_allMultipleApplicationsAreEntitled() {
+  void execute_positive_multipleApplicationsAllEntitled() {
     when(repository.findAllById(List.of("app-platform", "other-platform")))
       .thenReturn(List.of(PlatformEntitlementEntity.of(APP_V1), PlatformEntitlementEntity.of(OTHER_V1)));
     var context = platformContext(platformRequest(PLATFORM_REVOKE, OKAPI_TOKEN, APP_V1, OTHER_V1));
@@ -49,64 +50,52 @@ class PlatformEntitlementExistToRevokeValidatorTest {
   }
 
   @Test
-  void execute_negative_nothingIsEntitled() {
+  void execute_positive_applicationAlreadyRevoked_retryIsIdempotent() {
     when(repository.findAllById(List.of("app-platform"))).thenReturn(List.of());
     var context = platformContext(platformRequest(PLATFORM_REVOKE, OKAPI_TOKEN, APP_V1));
 
-    assertThatThrownBy(() -> validator.execute(context))
-      .isInstanceOf(RequestValidationException.class)
-      .hasMessage("Applications are not already entitled")
-      .satisfies(ex -> assertThat(((RequestValidationException) ex).getErrorParameters())
-        .singleElement()
-        .satisfies(p -> {
-          assertThat(p.getKey()).isEqualTo(APP_V1);
-          assertThat(p.getValue()).isEqualTo("Application is not entitled: " + APP_V1);
-        }));
+    assertThatCode(() -> validator.execute(context)).doesNotThrowAnyException();
+  }
+
+  @Test
+  void execute_positive_oneAlreadyRevokedAndOneEntitled_retryIsIdempotent() {
+    when(repository.findAllById(List.of("app-platform", "other-platform")))
+      .thenReturn(List.of(PlatformEntitlementEntity.of(OTHER_V1)));
+    var context = platformContext(platformRequest(PLATFORM_REVOKE, OKAPI_TOKEN, APP_V1, OTHER_V1));
+
+    assertThatCode(() -> validator.execute(context)).doesNotThrowAnyException();
   }
 
   @Test
   void execute_negative_differentVersionIsEntitled() {
-    // Repository returns the same application name but a different (newer) version.
-    // The validator compares full applicationId, so the requested version is not in the entitled set.
     when(repository.findAllById(List.of("app-platform"))).thenReturn(List.of(PlatformEntitlementEntity.of(APP_V2)));
     var context = platformContext(platformRequest(PLATFORM_REVOKE, OKAPI_TOKEN, APP_V1));
 
     assertThatThrownBy(() -> validator.execute(context))
       .isInstanceOf(RequestValidationException.class)
-      .hasMessage("Applications are not already entitled")
-      .satisfies(ex -> assertThat(((RequestValidationException) ex).getErrorParameters())
-        .singleElement()
-        .satisfies(p -> assertThat(p.getKey()).isEqualTo(APP_V1)));
-  }
-
-  @Test
-  void execute_negative_oneNotEntitledApplicationRejectsWholeRequest() {
-    when(repository.findAllById(List.of("app-platform", "other-platform")))
-      .thenReturn(List.of(PlatformEntitlementEntity.of(APP_V1)));
-    var context = platformContext(platformRequest(PLATFORM_REVOKE, OKAPI_TOKEN, APP_V1, OTHER_V1));
-
-    assertThatThrownBy(() -> validator.execute(context))
-      .isInstanceOf(RequestValidationException.class)
-      .hasMessage("Applications are not already entitled")
+      .hasMessage("Invalid applications provided for platform revoke")
       .satisfies(ex -> assertThat(((RequestValidationException) ex).getErrorParameters())
         .singleElement()
         .satisfies(p -> {
-          assertThat(p.getKey()).isEqualTo(OTHER_V1);
-          assertThat(p.getValue()).isEqualTo("Application is not entitled: " + OTHER_V1);
+          assertThat(p.getKey()).isEqualTo(APP_V1);
+          assertThat(p.getValue()).isEqualTo("Another version of the application is entitled: " + APP_V2);
         }));
   }
 
   @Test
-  void execute_negative_multipleNotEntitledApplicationsAreAllReported() {
-    when(repository.findAllById(List.of("app-platform", "other-platform"))).thenReturn(List.of());
+  void execute_negative_oneOfMultipleApplicationsHasDifferentVersionEntitled() {
+    when(repository.findAllById(List.of("app-platform", "other-platform")))
+      .thenReturn(List.of(PlatformEntitlementEntity.of(APP_V1), PlatformEntitlementEntity.of(OTHER_V2)));
     var context = platformContext(platformRequest(PLATFORM_REVOKE, OKAPI_TOKEN, APP_V1, OTHER_V1));
 
     assertThatThrownBy(() -> validator.execute(context))
       .isInstanceOf(RequestValidationException.class)
-      .hasMessage("Applications are not already entitled")
+      .hasMessage("Invalid applications provided for platform revoke")
       .satisfies(ex -> assertThat(((RequestValidationException) ex).getErrorParameters())
-        .hasSize(2)
-        .extracting("key")
-        .containsExactlyInAnyOrder(APP_V1, OTHER_V1));
+        .singleElement()
+        .satisfies(p -> {
+          assertThat(p.getKey()).isEqualTo(OTHER_V1);
+          assertThat(p.getValue()).isEqualTo("Another version of the application is entitled: " + OTHER_V2);
+        }));
   }
 }
