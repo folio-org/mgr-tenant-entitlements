@@ -5,7 +5,6 @@ import static java.util.stream.Collectors.toMap;
 import static org.folio.common.utils.CollectionUtils.toStream;
 
 import java.util.List;
-
 import lombok.RequiredArgsConstructor;
 import org.folio.common.domain.model.error.Parameter;
 import org.folio.common.utils.SemverUtils;
