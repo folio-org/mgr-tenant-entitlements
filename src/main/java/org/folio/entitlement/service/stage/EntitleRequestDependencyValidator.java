@@ -83,11 +83,11 @@ public class EntitleRequestDependencyValidator extends DatabaseLoggingStage<Appl
     }
 
     var names = dependencies.stream().map(Dependency::getName).toList();
-    var entitledVersions = platformEntitlementRepository.findAllById(names).stream()
+    var platformEntitledAppIdsByName = platformEntitlementRepository.findAllById(names).stream()
       .collect(toMap(PlatformEntitlementEntity::getApplicationName, PlatformEntitlementEntity::getApplicationId));
 
     return dependencies.stream()
-      .filter(dep -> !isPlatformEntitled(dep, entitledVersions.get(dep.getName())))
+      .filter(dep -> !isPlatformEntitled(dep, platformEntitledAppIdsByName.get(dep.getName())))
       .collect(toSet());
   }
 
