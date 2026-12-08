@@ -5,6 +5,7 @@ import static java.util.Collections.emptyMap;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.folio.entitlement.domain.dto.EntitlementRequestType.ENTITLE;
 import static org.folio.entitlement.domain.model.CommonStageContext.PARAM_APP_DESCRIPTORS;
+import static org.folio.entitlement.domain.model.CommonStageContext.PARAM_REQUEST;
 import static org.folio.entitlement.support.TestConstants.FLOW_ID;
 import static org.folio.entitlement.support.TestConstants.OKAPI_TOKEN;
 import static org.folio.entitlement.support.TestConstants.TENANT_ID;
@@ -101,6 +102,30 @@ class ApplicationOnlyDescriptorProviderTest {
     assertThat(actual).containsExactlyInAnyOrderElementsOf(contextDescriptors);
   }
 
+  @Test
+  void getDescriptorsForContext_positive_emptyContextSkipsPlatformApps() {
+    var actual = provider.getDescriptors(stageContext(emptyList()));
+
+    assertThat(actual).isEmpty();
+  }
+
+  @Test
+  void getDescriptorsForContext_positive_platformEntitledApplicationIsLoaded() {
+    var requestDescriptor = appDescriptor(APP_FOO_ID);
+    var platformDescriptor = appDescriptor(APP_PLATFORM_ID);
+    when(platformEntitlementRepository.findAll()).thenReturn(List.of(PlatformEntitlementEntity.of(APP_PLATFORM_ID)));
+    when(applicationManagerService.getApplicationDescriptors(List.of(APP_PLATFORM_ID), OKAPI_TOKEN))
+      .thenReturn(List.of(platformDescriptor));
+
+    var request = entitlementRequest(List.of(APP_FOO_ID));
+    var context = commonStageContext(FLOW_ID, Map.of(PARAM_REQUEST, request),
+      Map.of(PARAM_APP_DESCRIPTORS, List.of(requestDescriptor)));
+
+    var actual = provider.getDescriptors(context);
+
+    assertThat(actual).containsExactlyInAnyOrder(requestDescriptor, platformDescriptor);
+  }
+
   private static Stream<Arguments> descriptorsForRequestDataProvider() {
     return Stream.of(
       arguments("single application",
@@ -133,7 +158,6 @@ class ApplicationOnlyDescriptorProviderTest {
 
   private static Stream<Arguments> descriptorsForContextDataProvider() {
     return Stream.of(
-      arguments("empty context descriptors", emptyList()),
       arguments("single descriptor taken from context",
         List.of(appDescriptor(APP_FOO_ID))
       ),

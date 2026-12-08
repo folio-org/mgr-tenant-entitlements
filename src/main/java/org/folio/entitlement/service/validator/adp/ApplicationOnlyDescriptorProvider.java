@@ -1,6 +1,7 @@
 package org.folio.entitlement.service.validator.adp;
 
 import static java.util.Collections.emptyList;
+import static org.apache.commons.collections4.CollectionUtils.isEmpty;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -27,6 +28,10 @@ public class ApplicationOnlyDescriptorProvider implements ApplicationDescriptorP
   @Override
   public List<ApplicationDescriptor> getDescriptors(CommonStageContext context) {
     var requestDescriptors = context.getApplicationDescriptors();
+    if (isEmpty(requestDescriptors)) {
+      return emptyList();
+    }
+
     var platformEntitledAppIds = findPlatformEntitledAppIds();
     if (platformEntitledAppIds.isEmpty()) {
       return requestDescriptors;
