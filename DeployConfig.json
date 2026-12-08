@@ -86,6 +86,69 @@
         "essential": true
       },
       {
+        "name": "DB_CONNECTION_TIMEOUT",
+        "value": "30000",
+        "description": "Maximum time in milliseconds a caller waits for a connection from the Hikari pool",
+        "type": "DB",
+        "essential": false
+      },
+      {
+        "name": "DB_IDLE_TIMEOUT",
+        "value": "600000",
+        "description": "Maximum time in milliseconds an idle connection stays in the Hikari pool before it is retired",
+        "type": "DB",
+        "essential": false
+      },
+      {
+        "name": "DB_KEEPALIVE_TIME",
+        "value": "0",
+        "description": "Interval in milliseconds at which Hikari pings idle connections to keep them alive; 0 disables keepalive",
+        "type": "DB",
+        "essential": false
+      },
+      {
+        "name": "DB_MAX_LIFETIME",
+        "value": "1800000",
+        "description": "Maximum lifetime in milliseconds of a pooled connection; connections are retired before this age so they are re-established after database restarts",
+        "type": "DB",
+        "essential": false
+      },
+      {
+        "name": "DB_VALIDATION_TIMEOUT",
+        "value": "5000",
+        "description": "Maximum time in milliseconds Hikari waits for a connection validation check",
+        "type": "DB",
+        "essential": false
+      },
+      {
+        "name": "DB_MAXPOOLSIZE",
+        "value": "10",
+        "description": "Maximum number of connections in the Hikari pool",
+        "type": "DB",
+        "essential": false
+      },
+      {
+        "name": "DB_MINIMUM_IDLE",
+        "value": "10",
+        "description": "Minimum number of idle connections Hikari keeps in the pool",
+        "type": "DB",
+        "essential": false
+      },
+      {
+        "name": "DB_INITIALIZATION_FAIL_TIMEOUT",
+        "value": "30000",
+        "description": "Time in milliseconds Hikari waits for the first database connection at startup before failing the pool initialization",
+        "type": "DB",
+        "essential": false
+      },
+      {
+        "name": "DB_LEAK_DETECTION_THRESHOLD",
+        "value": "60000",
+        "description": "Time in milliseconds after which Hikari logs a warning for a connection that is not returned to the pool",
+        "type": "DB",
+        "essential": false
+      },
+      {
         "name": "KAFKA_HOST",
         "value": null,
         "description": "Kafka broker host. Used to publish entitlement, capability, system-user and scheduled-job events and to consume resource-result confirmations",
@@ -208,6 +271,20 @@
         "name": "EVENT_PUBLISHER_AWAIT_COMPLETION",
         "value": "false",
         "description": "When true, capability, system-user and scheduled-job publishing stages stay IN_PROGRESS after publishing and wait for a resource-result Kafka acknowledgment before finishing. When false, stages finish as soon as the publish succeeds",
+        "type": "FUNCTIONAL",
+        "essential": false
+      },
+      {
+        "name": "EVENT_CONFIRMATION_WAIT_POLL_INTERVAL",
+        "value": "2s",
+        "description": "How often the event confirmation wait stage re-checks which published events are still unconfirmed. Applies only when EVENT_PUBLISHER_AWAIT_COMPLETION is true",
+        "type": "FUNCTIONAL",
+        "essential": false
+      },
+      {
+        "name": "EVENT_CONFIRMATION_WAIT_MAX",
+        "value": "5m",
+        "description": "Maximum time the event confirmation wait stage holds a flow before the stage and the flow fail. Must be less than ASYNC_CONFIRMATION_TIMEOUT. Applies only when EVENT_PUBLISHER_AWAIT_COMPLETION is true",
         "type": "FUNCTIONAL",
         "essential": false
       },

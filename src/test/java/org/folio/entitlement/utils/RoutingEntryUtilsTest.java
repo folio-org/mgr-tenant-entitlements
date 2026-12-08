@@ -27,12 +27,13 @@ class RoutingEntryUtilsTest {
   }
 
   public static Stream<Arguments> getMethodsDataProvider() {
-    var allHttpMethods = List.of("GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "TRACE");
+    var allHttpMethods = List.of("GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "TRACE", "QUERY");
     return Stream.of(
       arguments(null, emptyList()),
       arguments(emptyList(), emptyList()),
       arguments(List.of("GET"), List.of("GET")),
       arguments(List.of("GET", "POST"), List.of("GET", "POST")),
+      arguments(List.of("QUERY"), List.of("QUERY")),
       arguments(List.of("*"), allHttpMethods),
       arguments(List.of("POST", "*"), allHttpMethods)
     );
