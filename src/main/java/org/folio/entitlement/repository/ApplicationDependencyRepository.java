@@ -1,5 +1,6 @@
 package org.folio.entitlement.repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import org.folio.entitlement.domain.entity.ApplicationDependencyEntity;
@@ -16,10 +17,12 @@ public interface ApplicationDependencyRepository
   List<ApplicationDependencyEntity> findByTenantIdAndParentNameIn(UUID tenantId, List<String> parentNames);
 
   /**
-   * Finds dependents of the given parent names across all tenants, used to validate a deployment-wide platform
-   * application upgrade.
+   * Finds required tenant application dependencies for the given parent names, across all tenants.
+   * A dependency is required when {@code optional} is {@code false} or {@code null}.
    */
-  List<ApplicationDependencyEntity> findByParentNameIn(List<String> parentNames);
+  @Query("SELECT e FROM ApplicationDependencyEntity e "
+    + "WHERE e.parentName IN :parentNames AND (e.optional IS NULL OR e.optional = false)")
+  List<ApplicationDependencyEntity> findRequiredByParentNameIn(@Param("parentNames") Collection<String> parentNames);
 
   @Query(nativeQuery = true, value = """
     WITH RECURSIVE dependencies AS (

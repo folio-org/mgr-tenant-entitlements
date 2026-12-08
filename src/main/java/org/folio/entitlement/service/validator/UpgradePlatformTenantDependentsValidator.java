@@ -4,7 +4,6 @@ import static java.lang.String.format;
 import static java.util.stream.Collectors.toMap;
 import static org.folio.common.utils.CollectionUtils.toStream;
 
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.folio.common.domain.model.error.Parameter;
 import org.folio.common.utils.SemverUtils;
@@ -33,8 +32,7 @@ public class UpgradePlatformTenantDependentsValidator extends DatabaseLoggingSta
   public void execute(CommonStageContext context) {
     var versionsByName = toStream(context.getEntitlementRequest().getApplications())
       .collect(toMap(SemverUtils::getName, SemverUtils::getVersion));
-    var violations = toStream(dependencyRepository.findByParentNameIn(List.copyOf(versionsByName.keySet())))
-      .filter(dependency -> !Boolean.TRUE.equals(dependency.getOptional()))
+    var violations = toStream(dependencyRepository.findRequiredByParentNameIn(versionsByName.keySet()))
       .filter(dependency -> !SemverUtils.satisfies(versionsByName.get(dependency.getParentName()),
         dependency.getParentVersion()))
       .map(dependency -> new Parameter()

@@ -3,7 +3,6 @@ package org.folio.entitlement.service.validator;
 import static java.util.stream.Collectors.toMap;
 import static org.folio.common.utils.CollectionUtils.toStream;
 
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.folio.common.domain.model.error.Parameter;
 import org.folio.common.utils.SemverUtils;
@@ -28,8 +27,7 @@ public class RevokePlatformDependentsValidator extends DatabaseLoggingStage<Comm
     var versionsByName = toStream(context.getEntitlementRequest().getApplications())
       .collect(toMap(SemverUtils::getName, SemverUtils::getVersion));
     var violations = toStream(dependencyRepository
-      .findByParentNameIn(List.copyOf(versionsByName.keySet())))
-      .filter(dependency -> !Boolean.TRUE.equals(dependency.getOptional()))
+      .findRequiredByParentNameIn(versionsByName.keySet()))
       .filter(dependency -> !versionsByName.containsKey(dependency.getApplicationName()))
       .filter(dependency -> SemverUtils
         .satisfies(versionsByName.get(dependency.getParentName()), dependency.getParentVersion()))

@@ -11,7 +11,7 @@ import static org.folio.entitlement.service.flow.PlatformTestValues.platformCont
 import static org.folio.entitlement.service.flow.PlatformTestValues.platformRequest;
 import static org.folio.entitlement.support.TestConstants.OKAPI_TOKEN;
 import static org.folio.entitlement.support.TestConstants.TENANT_ID;
-import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
@@ -38,7 +38,7 @@ class RevokeTenantDependentsValidatorTest {
 
   @Test
   void execute_positive_noDependentsFound() {
-    when(applicationDependencyRepository.findByParentNameIn(anyList())).thenReturn(List.of());
+    when(applicationDependencyRepository.findRequiredByParentNameIn(anyCollection())).thenReturn(List.of());
     var context = platformContext(platformRequest(PLATFORM_REVOKE, OKAPI_TOKEN, PARENT_V1));
 
     assertThatCode(() -> validator.execute(context)).doesNotThrowAnyException();
@@ -46,7 +46,7 @@ class RevokeTenantDependentsValidatorTest {
 
   @Test
   void execute_negative_tenantAppDependsOnRevokedPlatformApp() {
-    when(applicationDependencyRepository.findByParentNameIn(anyList()))
+    when(applicationDependencyRepository.findRequiredByParentNameIn(anyCollection()))
       .thenReturn(List.of(dependency(TENANT_APP_V1, PARENT_V1)));
     var context = platformContext(platformRequest(PLATFORM_REVOKE, OKAPI_TOKEN, PARENT_V1));
 
@@ -64,7 +64,7 @@ class RevokeTenantDependentsValidatorTest {
 
   @Test
   void execute_negative_multipleViolationsAllReported() {
-    when(applicationDependencyRepository.findByParentNameIn(anyList()))
+    when(applicationDependencyRepository.findRequiredByParentNameIn(anyCollection()))
       .thenReturn(List.of(dependency(TENANT_APP_V1, PARENT_V1), dependency(TENANT_APP2_V1, PARENT_V1)));
     var context = platformContext(platformRequest(PLATFORM_REVOKE, OKAPI_TOKEN, PARENT_V1));
 
