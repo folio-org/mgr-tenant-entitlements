@@ -148,6 +148,10 @@
           {
             "path": "/foo/all-methods",
             "method": "TRACE"
+          },
+          {
+            "path": "/foo/all-methods",
+            "method": "QUERY"
           }
         ]
       },
