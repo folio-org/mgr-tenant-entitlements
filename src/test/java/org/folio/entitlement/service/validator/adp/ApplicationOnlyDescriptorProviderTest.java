@@ -13,6 +13,7 @@ import static org.folio.entitlement.support.TestUtils.verifyNoMoreInteractions;
 import static org.folio.entitlement.support.TestValues.appDescriptor;
 import static org.folio.entitlement.support.TestValues.commonStageContext;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
@@ -117,9 +118,7 @@ class ApplicationOnlyDescriptorProviderTest {
     when(applicationManagerService.getApplicationDescriptors(List.of(APP_PLATFORM_ID), OKAPI_TOKEN))
       .thenReturn(List.of(platformDescriptor));
 
-    var request = entitlementRequest(List.of(APP_FOO_ID));
-    var context = commonStageContext(FLOW_ID, Map.of(PARAM_REQUEST, request),
-      Map.of(PARAM_APP_DESCRIPTORS, List.of(requestDescriptor)));
+    var context = stageContext(entitlementRequest(List.of(APP_FOO_ID)), List.of(requestDescriptor));
 
     var actual = provider.getDescriptors(context);
 
@@ -174,6 +173,12 @@ class ApplicationOnlyDescriptorProviderTest {
   private static CommonStageContext stageContext(List<ApplicationDescriptor> contextDescriptors) {
     var contextParams = Map.of(PARAM_APP_DESCRIPTORS, contextDescriptors);
     return commonStageContext(FLOW_ID, emptyMap(), contextParams);
+  }
+
+  private static CommonStageContext stageContext(EntitlementRequest request,
+    List<ApplicationDescriptor> contextDescriptors) {
+    var contextParams = Map.of(PARAM_APP_DESCRIPTORS, contextDescriptors);
+    return commonStageContext(FLOW_ID, Map.of(PARAM_REQUEST, request), contextParams);
   }
 
   private static EntitlementRequest entitlementRequest(List<String> applicationIds) {
