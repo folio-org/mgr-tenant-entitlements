@@ -3,7 +3,7 @@ package org.folio.entitlement.service.stage;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.folio.entitlement.domain.model.ApplicationStageContext.PARAM_APPLICATION_DESCRIPTOR;
 import static org.folio.entitlement.domain.model.ApplicationStageContext.PARAM_APPLICATION_ID;
-import static org.folio.entitlement.domain.model.ApplicationStageContext.PARAM_PLATFORM_APPLICATION_REVOKED;
+import static org.folio.entitlement.domain.model.ApplicationStageContext.PARAM_PLATFORM_APPLICATION_REVOKING;
 import static org.folio.entitlement.support.TestConstants.APPLICATION_ID;
 import static org.folio.entitlement.support.TestConstants.APPLICATION_NAME;
 import static org.folio.entitlement.support.TestConstants.FLOW_STAGE_ID;
@@ -46,7 +46,7 @@ class PlatformApplicationDependencyCleanerTest {
     dependencyCleaner.execute(context);
 
     verify(dependencyService).deleteDependencies(APPLICATION_ID, List.of(DEPENDENCY));
-    assertThat(context.isPlatformApplicationRevoked()).isTrue();
+    assertThat(context.isPlatformApplicationRevoking()).isTrue();
   }
 
   @Test
@@ -57,12 +57,12 @@ class PlatformApplicationDependencyCleanerTest {
     dependencyCleaner.execute(context);
 
     verifyNoInteractions(dependencyService);
-    assertThat(context.isPlatformApplicationRevoked()).isFalse();
+    assertThat(context.isPlatformApplicationRevoking()).isFalse();
   }
 
   @Test
   void cancel_positive_platformAppRevoked() {
-    dependencyCleaner.cancel(stageContext(new HashMap<>(Map.of(PARAM_PLATFORM_APPLICATION_REVOKED, true))));
+    dependencyCleaner.cancel(stageContext(new HashMap<>(Map.of(PARAM_PLATFORM_APPLICATION_REVOKING, true))));
 
     verify(dependencyService).saveDependencies(APPLICATION_ID, List.of(DEPENDENCY));
   }

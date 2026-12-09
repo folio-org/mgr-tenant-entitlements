@@ -5,13 +5,12 @@ import static org.folio.entitlement.domain.entity.type.EntityExecutionStatus.FIN
 import static org.folio.entitlement.domain.entity.type.EntityExecutionStatus.NON_TERMINAL_STATUSES;
 import static org.folio.entitlement.domain.model.ApplicationStageContext.PARAM_APPLICATION_FLOW_ID;
 import static org.folio.entitlement.domain.model.ApplicationStageContext.PARAM_APPLICATION_ID;
-import static org.folio.entitlement.domain.model.ApplicationStageContext.PARAM_PLATFORM_APPLICATION_REVOKED;
+import static org.folio.entitlement.domain.model.ApplicationStageContext.PARAM_PLATFORM_APPLICATION_REVOKING;
 import static org.folio.entitlement.support.TestConstants.APPLICATION_FLOW_ID;
 import static org.folio.entitlement.support.TestConstants.FLOW_STAGE_ID;
 import static org.folio.entitlement.support.TestValues.appStageContext;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -36,7 +35,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class PlatformRevokeApplicationFlowFinalizerTest {
 
   private static final String APP_ID = "platform-app-1.0.0";
-  private static final String APP_NAME = "platform-app";
 
   @InjectMocks private PlatformRevokeApplicationFlowFinalizer flowFinalizer;
 
@@ -45,27 +43,25 @@ class PlatformRevokeApplicationFlowFinalizerTest {
   @Mock private PlatformEntitlementRepository platformEntitlementRepository;
 
   @Test
-  void execute_positive_entitledApplicationIsRevokedAndRemembered() {
+  void execute_positive_revokedByCleanerIsDeleted() {
     stubFinishedStatus(1);
-    when(platformEntitlementRepository.existsById(APP_NAME)).thenReturn(true);
-    var context = stageContext(new HashMap<>());
+    var context = stageContext(new HashMap<>(Map.of(PARAM_PLATFORM_APPLICATION_REVOKING, true)));
 
     flowFinalizer.execute(context);
 
     verify(platformEntitlementRepository).delete(PlatformEntitlementEntity.of(APP_ID));
-    assertThat(context.isPlatformApplicationRevoked()).isTrue();
+    assertThat(context.isPlatformApplicationRevoking()).isTrue();
   }
 
   @Test
-  void execute_positive_notEntitledApplicationIsNotRevoked() {
+  void execute_positive_notRevokedByCleanerIsNotDeleted() {
     stubFinishedStatus(1);
-    when(platformEntitlementRepository.existsById(APP_NAME)).thenReturn(false);
     var context = stageContext(new HashMap<>());
 
     flowFinalizer.execute(context);
 
-    verify(platformEntitlementRepository, never()).delete(any());
-    assertThat(context.isPlatformApplicationRevoked()).isFalse();
+    verifyNoInteractions(platformEntitlementRepository);
+    assertThat(context.isPlatformApplicationRevoking()).isFalse();
   }
 
   @Test
@@ -79,7 +75,7 @@ class PlatformRevokeApplicationFlowFinalizerTest {
 
   @Test
   void cancel_positive_revokedApplicationIsRestored() {
-    flowFinalizer.cancel(stageContext(new HashMap<>(Map.of(PARAM_PLATFORM_APPLICATION_REVOKED, true))));
+    flowFinalizer.cancel(stageContext(new HashMap<>(Map.of(PARAM_PLATFORM_APPLICATION_REVOKING, true))));
 
     verify(platformEntitlementRepository).save(PlatformEntitlementEntity.of(APP_ID));
   }

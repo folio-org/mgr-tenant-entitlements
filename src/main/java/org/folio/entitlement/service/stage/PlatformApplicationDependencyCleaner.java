@@ -18,14 +18,14 @@ public class PlatformApplicationDependencyCleaner extends DatabaseLoggingStage<A
   public void execute(ApplicationStageContext context) {
     var applicationId = context.getApplicationId();
     if (entitlementRepository.existsById(SemverUtils.getName(applicationId))) {
-      context.withPlatformApplicationRevoked();
+      context.withPlatformApplicationRevoking();
       dependencyService.deleteDependencies(applicationId, context.getApplicationDescriptor().getDependencies());
     }
   }
 
   @Override
   public void cancel(ApplicationStageContext context) {
-    if (context.isPlatformApplicationRevoked()) {
+    if (context.isPlatformApplicationRevoking()) {
       dependencyService.saveDependencies(context.getApplicationId(),
         context.getApplicationDescriptor().getDependencies());
     }
