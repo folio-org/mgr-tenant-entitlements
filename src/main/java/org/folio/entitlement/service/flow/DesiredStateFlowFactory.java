@@ -10,6 +10,7 @@ import org.folio.entitlement.service.stage.ApplicationStateTransitionPlanner;
 import org.folio.entitlement.service.stage.DesiredStateApplicationDescriptorLoader;
 import org.folio.entitlement.service.stage.FinishedFlowFinalizer;
 import org.folio.entitlement.service.stage.FlowInitializer;
+import org.folio.entitlement.service.stage.PlatformAllEntitledDescriptorLoader;
 import org.folio.entitlement.service.stage.TenantLoader;
 import org.folio.entitlement.service.validator.DesiredStateApplicationFlowValidator;
 import org.folio.entitlement.service.validator.DesiredStateWithRevokeValidator;
@@ -29,6 +30,7 @@ public class DesiredStateFlowFactory implements FlowFactory {
   private final ApplicationStateTransitionPlanner applicationStateTransitionPlanner;
   private final DesiredStateApplicationDescriptorLoader applicationDescriptorLoader;
   private final PlatformApplicationNotExistInRequestValidator platformApplicationNotExistInRequestValidator;
+  private final PlatformAllEntitledDescriptorLoader platformAllEntitledDescriptorLoader;
   @Qualifier("stateInterfaceIntegrityValidator")
   private final StageRequestValidator interfaceIntegrityValidator;
   @Qualifier("stateEventDependencyValidator")
@@ -54,6 +56,7 @@ public class DesiredStateFlowFactory implements FlowFactory {
       .stage(applicationDescriptorLoader)
       // validation stages
       .stage(platformApplicationNotExistInRequestValidator)
+      .stage(platformAllEntitledDescriptorLoader)
       .stage(interfaceIntegrityValidator)
       .stage(eventDependencyValidator)
       .stage(desiredStateApplicationFlowValidator)

@@ -19,6 +19,7 @@ import org.folio.entitlement.service.stage.DesiredStateApplicationDescriptorLoad
 import org.folio.entitlement.service.stage.FailedFlowFinalizer;
 import org.folio.entitlement.service.stage.FinishedFlowFinalizer;
 import org.folio.entitlement.service.stage.FlowInitializer;
+import org.folio.entitlement.service.stage.PlatformAllEntitledDescriptorLoader;
 import org.folio.entitlement.service.stage.TenantLoader;
 import org.folio.entitlement.service.validator.DesiredStateApplicationFlowValidator;
 import org.folio.entitlement.service.validator.DesiredStateWithRevokeValidator;
@@ -48,6 +49,7 @@ class DesiredStateFlowFactoryTest {
   @Mock private ApplicationStateTransitionPlanner applicationStateTransitionPlanner;
   @Mock private DesiredStateApplicationDescriptorLoader applicationDescriptorLoader;
   @Mock private PlatformApplicationNotExistInRequestValidator platformApplicationNotExistInRequestValidator;
+  @Mock private PlatformAllEntitledDescriptorLoader platformAllEntitledDescriptorLoader;
   @Mock private InterfaceIntegrityValidator interfaceIntegrityValidator;
   @Mock private EventDependencyValidator eventDependencyValidator;
   @Mock private DesiredStateApplicationFlowValidator desiredStateApplicationFlowValidator;
@@ -67,8 +69,9 @@ class DesiredStateFlowFactoryTest {
     var finalizerCallbacks =
       new FlowFinalizerCallbacks(failedFlowFinalizer, cancelledFlowFinalizer, cancellationFailedFlowFinalizer);
     flowFactory = new DesiredStateFlowFactory(tenantLoader, applicationStateTransitionPlanner,
-      applicationDescriptorLoader, platformApplicationNotExistInRequestValidator, interfaceIntegrityValidator,
-      eventDependencyValidator, desiredStateApplicationFlowValidator, desiredStateWithUpgradeValidator,
+      applicationDescriptorLoader, platformApplicationNotExistInRequestValidator, platformAllEntitledDescriptorLoader,
+      interfaceIntegrityValidator, eventDependencyValidator, desiredStateApplicationFlowValidator,
+      desiredStateWithUpgradeValidator,
       desiredStateWithRevokeValidator, applicationFlowQueuingStage, kafkaTenantTopicCreator,
       applicationsFlowProvider, finishedFlowFinalizer, flowInitializer, finalizerCallbacks);
   }
@@ -77,7 +80,8 @@ class DesiredStateFlowFactoryTest {
   void createFlow_positive() {
     mockStageNames(
       flowInitializer, tenantLoader, applicationStateTransitionPlanner, applicationDescriptorLoader,
-      platformApplicationNotExistInRequestValidator, interfaceIntegrityValidator, eventDependencyValidator,
+      platformApplicationNotExistInRequestValidator, platformAllEntitledDescriptorLoader,
+      interfaceIntegrityValidator, eventDependencyValidator,
       desiredStateApplicationFlowValidator, desiredStateWithUpgradeValidator,
       desiredStateWithRevokeValidator, applicationFlowQueuingStage,
       kafkaTenantTopicCreator, finishedFlowFinalizer, failedFlowFinalizer, cancelledFlowFinalizer,
@@ -96,7 +100,8 @@ class DesiredStateFlowFactoryTest {
 
     var inOrder = Mockito.inOrder(
       flowInitializer, tenantLoader, applicationStateTransitionPlanner, applicationDescriptorLoader,
-      platformApplicationNotExistInRequestValidator, interfaceIntegrityValidator, eventDependencyValidator,
+      platformApplicationNotExistInRequestValidator, platformAllEntitledDescriptorLoader,
+      interfaceIntegrityValidator, eventDependencyValidator,
       desiredStateApplicationFlowValidator, desiredStateWithUpgradeValidator,
       desiredStateWithRevokeValidator, applicationFlowQueuingStage,
       kafkaTenantTopicCreator, applicationsFlowProvider, finishedFlowFinalizer);
@@ -107,6 +112,7 @@ class DesiredStateFlowFactoryTest {
     verifyStageExecution(inOrder, applicationStateTransitionPlanner, context);
     verifyStageExecution(inOrder, applicationDescriptorLoader, context);
     verifyStageExecution(inOrder, platformApplicationNotExistInRequestValidator, context);
+    verifyStageExecution(inOrder, platformAllEntitledDescriptorLoader, context);
     verifyStageExecution(inOrder, interfaceIntegrityValidator, context);
     verifyStageExecution(inOrder, eventDependencyValidator, context);
     verifyStageExecution(inOrder, desiredStateApplicationFlowValidator, context);

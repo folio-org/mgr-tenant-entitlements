@@ -5,7 +5,7 @@ import static java.util.Collections.emptyMap;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.folio.entitlement.domain.dto.EntitlementRequestType.ENTITLE;
 import static org.folio.entitlement.domain.model.CommonStageContext.PARAM_APP_DESCRIPTORS;
-import static org.folio.entitlement.domain.model.CommonStageContext.PARAM_REQUEST;
+import static org.folio.entitlement.domain.model.CommonStageContext.PARAM_PLATFORM_ENTITLED_APP_DESCRIPTORS;
 import static org.folio.entitlement.support.TestConstants.FLOW_ID;
 import static org.folio.entitlement.support.TestConstants.OKAPI_TOKEN;
 import static org.folio.entitlement.support.TestConstants.TENANT_ID;
@@ -13,7 +13,6 @@ import static org.folio.entitlement.support.TestUtils.verifyNoMoreInteractions;
 import static org.folio.entitlement.support.TestValues.appDescriptor;
 import static org.folio.entitlement.support.TestValues.commonStageContext;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
@@ -96,8 +95,6 @@ class ApplicationOnlyDescriptorProviderTest {
   @MethodSource("descriptorsForContextDataProvider")
   void getDescriptorsForContext_positive(@SuppressWarnings("unused") String testName,
     List<ApplicationDescriptor> contextDescriptors) {
-    when(platformEntitlementRepository.findAll()).thenReturn(emptyList());
-
     var actual = provider.getDescriptors(stageContext(contextDescriptors));
 
     assertThat(actual).containsExactlyInAnyOrderElementsOf(contextDescriptors);
@@ -111,14 +108,13 @@ class ApplicationOnlyDescriptorProviderTest {
   }
 
   @Test
-  void getDescriptorsForContext_positive_platformEntitledApplicationIsLoaded() {
+  void getDescriptorsForContext_positive_platformEntitledDescriptorsTakenFromContext() {
     var requestDescriptor = appDescriptor(APP_FOO_ID);
     var platformDescriptor = appDescriptor(APP_PLATFORM_ID);
-    when(platformEntitlementRepository.findAll()).thenReturn(List.of(PlatformEntitlementEntity.of(APP_PLATFORM_ID)));
-    when(applicationManagerService.getApplicationDescriptors(List.of(APP_PLATFORM_ID), OKAPI_TOKEN))
-      .thenReturn(List.of(platformDescriptor));
-
-    var context = stageContext(entitlementRequest(List.of(APP_FOO_ID)), List.of(requestDescriptor));
+    var contextParams = Map.of(
+      PARAM_APP_DESCRIPTORS, List.of(requestDescriptor),
+      PARAM_PLATFORM_ENTITLED_APP_DESCRIPTORS, List.of(platformDescriptor));
+    var context = commonStageContext(FLOW_ID, emptyMap(), contextParams);
 
     var actual = provider.getDescriptors(context);
 
@@ -173,12 +169,6 @@ class ApplicationOnlyDescriptorProviderTest {
   private static CommonStageContext stageContext(List<ApplicationDescriptor> contextDescriptors) {
     var contextParams = Map.of(PARAM_APP_DESCRIPTORS, contextDescriptors);
     return commonStageContext(FLOW_ID, emptyMap(), contextParams);
-  }
-
-  private static CommonStageContext stageContext(EntitlementRequest request,
-    List<ApplicationDescriptor> contextDescriptors) {
-    var contextParams = Map.of(PARAM_APP_DESCRIPTORS, contextDescriptors);
-    return commonStageContext(FLOW_ID, Map.of(PARAM_REQUEST, request), contextParams);
   }
 
   private static EntitlementRequest entitlementRequest(List<String> applicationIds) {
