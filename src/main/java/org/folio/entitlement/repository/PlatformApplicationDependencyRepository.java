@@ -13,8 +13,6 @@ import org.springframework.stereotype.Repository;
 public interface PlatformApplicationDependencyRepository
   extends JpaRepository<PlatformApplicationDependencyEntity, PlatformApplicationDependencyKey> {
 
-  List<PlatformApplicationDependencyEntity> findByParentNameIn(List<String> parentNames);
-
   /**
    * Finds required platform application dependencies for the given parent names.
    * A dependency is required when {@code optional} is {@code false} or {@code null}.
