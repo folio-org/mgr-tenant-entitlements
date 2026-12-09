@@ -21,14 +21,19 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.atomic.AtomicInteger;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.log4j.Log4j2;
 import org.apache.commons.collections4.CollectionUtils;
 import org.folio.common.domain.model.ApplicationDescriptor;
 import org.folio.common.domain.model.InterfaceReference;
 import org.folio.common.domain.model.ModuleDescriptor;
 import org.folio.entitlement.domain.dto.EntitlementType;
+import org.folio.entitlement.service.ordering.HintEdge;
+import org.folio.entitlement.service.ordering.HintFilter;
 
+@Log4j2
 public class ModuleInstallationGraph {
 
   private final List<ModuleDescriptor> modules;
@@ -36,6 +41,9 @@ public class ModuleInstallationGraph {
   private final EntitlementType entitlementType;
   private final Map<InterfaceReference, List<String>> interfacesByModule;
   private final int[][] adjacencyMatrix;
+  private final Set<String> changedModuleIds;
+  private final HintFilter.Result hintReport;
+  private int skippedReferences;
 
   /**
    * Creates {@link ModuleInstallationGraph} from application descriptor and {@link EntitlementType}.
@@ -54,12 +62,35 @@ public class ModuleInstallationGraph {
    * @param type - entitlement type
    */
   public ModuleInstallationGraph(List<ModuleDescriptor> moduleDescriptors, EntitlementType type) {
+    this(moduleDescriptors, type, null);
+  }
+
+  /**
+   * Creates {@link ModuleInstallationGraph} with optional interfaces applied as ordering hints.
+   *
+   * @param moduleDescriptors - list with module descriptors
+   * @param type - entitlement type
+   * @param changedModuleIds - ids of modules changed by the operation, {@code null} disables the hints
+   */
+  public ModuleInstallationGraph(List<ModuleDescriptor> moduleDescriptors, EntitlementType type,
+    Set<String> changedModuleIds) {
     this.modules = emptyIfNull(moduleDescriptors);
     this.entitlementType = type;
     var counter = new AtomicInteger();
     this.moduleIndices = modules.stream().collect(toMap(ModuleDescriptor::getId, v -> counter.getAndIncrement()));
     this.interfacesByModule = getInterfacesByModule();
     this.adjacencyMatrix = prepareAdjacencyMatrix();
+    this.changedModuleIds = changedModuleIds;
+    this.hintReport = changedModuleIds == null ? HintFilter.Result.empty() : applyOptionalHints();
+  }
+
+  /**
+   * Returns the hint report of this graph; empty when the graph was created without changed module ids.
+   *
+   * @return hint filter result
+   */
+  public HintFilter.Result getHintReport() {
+    return hintReport;
   }
 
   /**
@@ -199,6 +230,57 @@ public class ModuleInstallationGraph {
       .flatMap(Collection::stream)
       .filter(moduleId -> !Objects.equals(moduleId, sourceModuleId))
       .toList();
+  }
+
+  private HintFilter.Result applyOptionalHints() {
+    skippedReferences = 0;
+    var candidates = collectHintCandidates();
+    var result = HintFilter.filter(toDependencyMap(), candidates).withSkipped(skippedReferences);
+    for (var edge : result.accepted()) {
+      adjacencyMatrix[moduleIndices.get(edge.consumerId())][moduleIndices.get(edge.providerId())] = 1;
+    }
+    return result;
+  }
+
+  private List<HintEdge> collectHintCandidates() {
+    var candidates = new ArrayList<HintEdge>();
+    for (var consumer : modules) {
+      if (!changedModuleIds.contains(consumer.getId())) {
+        continue; // an unchanged consumer is not migrated, ordering it would only delay other work
+      }
+      for (var optional : emptyIfNull(consumer.getOptional())) {
+        candidates.addAll(hintCandidates(consumer.getId(), optional));
+      }
+    }
+    return candidates;
+  }
+
+  private List<HintEdge> hintCandidates(String consumerId, InterfaceReference optional) {
+    try {
+      return findRequiredModuleIds(consumerId, optional).stream()
+        .filter(changedModuleIds::contains)
+        .map(providerId -> new HintEdge(consumerId, providerId, new TreeSet<>(Set.of(optional.getId()))))
+        .toList();
+    } catch (RuntimeException e) {
+      skippedReferences++;
+      log.error("[optional-hints] cannot evaluate optional interface, skipping it: consumer={}, optional={}",
+        consumerId, optional, e);
+      return List.of();
+    }
+  }
+
+  private Map<String, Set<String>> toDependencyMap() {
+    var result = new HashMap<String, Set<String>>();
+    for (var i = 0; i < modules.size(); i++) {
+      var dependencies = new HashSet<String>();
+      for (var j = 0; j < modules.size(); j++) {
+        if (adjacencyMatrix[i][j] != 0) {
+          dependencies.add(modules.get(j).getId());
+        }
+      }
+      result.put(modules.get(i).getId(), dependencies);
+    }
+    return result;
   }
 
   private Set<Integer> getDependentModuleIndices(int[] row) {
