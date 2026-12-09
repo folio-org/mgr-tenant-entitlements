@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.folio.common.utils.CollectionUtils.mapItems;
 import static org.folio.entitlement.domain.dto.EntitlementRequestType.ENTITLE;
 import static org.folio.entitlement.domain.dto.EntitlementRequestType.REVOKE;
+import static org.folio.entitlement.domain.dto.EntitlementRequestType.UPGRADE;
 import static org.folio.entitlement.integration.kafka.model.ModuleType.MODULE;
 import static org.folio.entitlement.integration.kafka.model.ModuleType.UI_MODULE;
 import static org.folio.entitlement.support.TestConstants.APPLICATION_ID;
@@ -29,10 +30,12 @@ import org.folio.entitlement.domain.dto.EntitlementRequestType;
 import org.folio.entitlement.domain.model.EntitlementRequest;
 import org.folio.entitlement.domain.model.ModuleDescriptorHolder;
 import org.folio.entitlement.domain.model.ModulesSequence;
+import org.folio.entitlement.service.ordering.OptionalHintsMode;
+import org.folio.entitlement.service.ordering.OptionalHintsProperties;
 import org.folio.test.types.UnitTest;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @UnitTest
@@ -42,10 +45,16 @@ class ModuleSequenceProviderTest {
   private static final String MOD_FOO_ID = "mod-foo-1.0.0";
   private static final String MOD_FOO_V2_ID = "mod-foo-2.0.0";
   private static final String MOD_BAR_ID = "mod-bar-1.0.0";
+  private static final String MOD_CONSUMER_ID = "mod-cons-1.0.0";
   private static final String UI_FOO_ID = "folio_foo-1.0.0";
   private static final String UI_BAR_ID = "folio_bar-2.0.0";
 
-  @InjectMocks private ModuleSequenceProvider moduleSequenceProvider;
+  private ModuleSequenceProvider moduleSequenceProvider;
+
+  @BeforeEach
+  void setUp() {
+    moduleSequenceProvider = new ModuleSequenceProvider(new OptionalHintsProperties());
+  }
 
   @Test
   void getSequence_positive_entitlementRequest() {
@@ -138,6 +147,74 @@ class ModuleSequenceProviderTest {
     var expectedLayer1 = List.of(new ModuleDescriptorHolder(barModuleDesc(), null));
     var expectedLayer2 = List.of(new ModuleDescriptorHolder(fooModuleDesc(), null));
     assertThat(sequence).isEqualTo(new ModulesSequence(List.of(expectedLayer1, expectedLayer2), emptyList()));
+  }
+
+  @Test
+  void getSequence_hintsOn_providerFirst() {
+    var sequence = sequenceWith(OptionalHintsMode.ON, request(ENTITLE), appDescriptor(List.of(
+      consumerModuleDesc(), fooModuleDesc()), emptyList()), null);
+
+    assertThat(sequence).isEqualTo(new ModulesSequence(
+      List.of(List.of(holder(fooModuleDesc(), null)), List.of(holder(consumerModuleDesc(), null))), emptyList()));
+  }
+
+  @Test
+  void getSequence_hintsOff_sameLevel() {
+    var sequence = sequenceWith(OptionalHintsMode.OFF, request(ENTITLE), appDescriptor(List.of(
+      consumerModuleDesc(), fooModuleDesc()), emptyList()), null);
+
+    assertThat(sequence).isEqualTo(new ModulesSequence(
+      List.of(List.of(holder(consumerModuleDesc(), null), holder(fooModuleDesc(), null))), emptyList()));
+  }
+
+  @Test
+  void getSequence_hintsShadow_returnsOffOrdering() {
+    var sequence = sequenceWith(OptionalHintsMode.SHADOW, request(ENTITLE), appDescriptor(List.of(
+      consumerModuleDesc(), fooModuleDesc()), emptyList()), null);
+
+    assertThat(sequence).isEqualTo(new ModulesSequence(
+      List.of(List.of(holder(consumerModuleDesc(), null), holder(fooModuleDesc(), null))), emptyList()));
+  }
+
+  @Test
+  void getSequence_hintsOnUnchangedProvider_standardOrder() {
+    var entitled = appDescriptor(List.of(fooModuleDesc()), emptyList());
+    var sequence = sequenceWith(OptionalHintsMode.ON, request(UPGRADE), appDescriptor(List.of(
+      consumerModuleDesc(), fooModuleDesc()), emptyList()), entitled);
+
+    assertThat(sequence).isEqualTo(new ModulesSequence(
+      List.of(List.of(holder(consumerModuleDesc(), null), holder(fooModuleDesc(), fooModuleDesc()))), emptyList()));
+  }
+
+  @Test
+  void getSequence_hintsOnRevoke_hintedOrderReversed() {
+    var sequence = sequenceWith(OptionalHintsMode.ON, request(REVOKE), appDescriptor(List.of(
+      consumerModuleDesc(), fooModuleDesc()), emptyList()), null);
+
+    assertThat(sequence).isEqualTo(new ModulesSequence(
+      List.of(List.of(holder(consumerModuleDesc(), null)), List.of(holder(fooModuleDesc(), null))), emptyList()));
+  }
+
+  private ModulesSequence sequenceWith(OptionalHintsMode mode, EntitlementRequest request,
+    ApplicationDescriptor descriptor, ApplicationDescriptor entitled) {
+    var properties = new OptionalHintsProperties();
+    properties.setMode(mode);
+    var flowParams = entitled == null
+      ? flowParameters(request, descriptor)
+      : flowParameters(request, descriptor, entitled);
+    var stageContext = appStageContext(FLOW_STAGE_ID, flowParams, emptyMap());
+    return new ModuleSequenceProvider(properties).getSequence(stageContext, MODULE);
+  }
+
+  private static ModuleDescriptorHolder holder(ModuleDescriptor descriptor, ModuleDescriptor installed) {
+    return new ModuleDescriptorHolder(descriptor, installed);
+  }
+
+  private static ModuleDescriptor consumerModuleDesc() {
+    return new ModuleDescriptor()
+      .id(MOD_CONSUMER_ID)
+      .description("Consumer module with an optional foo-api")
+      .optional(List.of(new InterfaceReference().id("foo-api").version("1.0")));
   }
 
   private static EntitlementRequest request(EntitlementRequestType type) {

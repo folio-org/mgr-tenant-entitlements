@@ -9,8 +9,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import lombok.Data;
+import lombok.RequiredArgsConstructor;
 import org.folio.common.domain.model.ApplicationDescriptor;
 import org.folio.common.domain.model.Module;
 import org.folio.common.domain.model.ModuleDescriptor;
@@ -19,11 +21,18 @@ import org.folio.entitlement.domain.model.ApplicationStageContext;
 import org.folio.entitlement.domain.model.ModuleDescriptorHolder;
 import org.folio.entitlement.domain.model.ModulesSequence;
 import org.folio.entitlement.integration.kafka.model.ModuleType;
+import org.folio.entitlement.service.ordering.ChangedModules;
+import org.folio.entitlement.service.ordering.HintedOrdering;
+import org.folio.entitlement.service.ordering.OptionalHintsProperties;
+import org.folio.entitlement.service.ordering.OptionalHintsSelector;
 import org.folio.entitlement.utils.EntitlementServiceUtils;
 import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor
 public class ModuleSequenceProvider {
+
+  private final OptionalHintsProperties hintsProperties;
 
   /**
    * Creates {@link ModulesSequence} object from application stage context, entitlement and module types.
@@ -35,16 +44,24 @@ public class ModuleSequenceProvider {
   public ModulesSequence getSequence(ApplicationStageContext stageContext, ModuleType moduleType) {
     var helper = new ModulesHelper(stageContext, moduleType);
     var entitlementType = stageContext.getEntitlementType();
+    var changedModuleIds = ChangedModules.of(stageContext.getApplicationDescriptor(),
+      stageContext.getEntitledApplicationDescriptor(), entitlementType);
+    var scope = stageContext.getApplicationId() + " " + entitlementType + " " + moduleType;
     return new ModulesSequence(
-      getModuleDescriptorHolders(entitlementType, helper),
+      getModuleDescriptorHolders(entitlementType, helper, changedModuleIds, scope),
       getDeprecatedModuleDescriptors(helper));
   }
 
-  private static List<List<ModuleDescriptorHolder>> getModuleDescriptorHolders(EntitlementType type, ModulesHelper mh) {
-    var moduleInstallationGraph = new ModuleInstallationGraph(mh.getModuleDescriptors(), type);
+  private List<List<ModuleDescriptorHolder>> getModuleDescriptorHolders(EntitlementType type, ModulesHelper mh,
+    Set<String> changedModuleIds, String scope) {
+    var moduleIdSequence = OptionalHintsSelector.select(hintsProperties.getMode(), scope,
+      () -> new ModuleInstallationGraph(mh.getModuleDescriptors(), type).getInstallationSequence(),
+      () -> {
+        var graph = new ModuleInstallationGraph(mh.getModuleDescriptors(), type, changedModuleIds);
+        return new HintedOrdering<>(graph.getInstallationSequence(), graph.getHintReport());
+      });
     var moduleDescriptorsMap = getModuleDescriptorsMap(mh);
-    var moduleInstallationSequence = moduleInstallationGraph.getInstallationSequence();
-    return mapItems(moduleInstallationSequence, moduleIds -> mapItems(moduleIds, moduleDescriptorsMap::get));
+    return mapItems(moduleIdSequence, moduleIds -> mapItems(moduleIds, moduleDescriptorsMap::get));
   }
 
   private static List<List<ModuleDescriptor>> getDeprecatedModuleDescriptors(ModulesHelper mh) {
