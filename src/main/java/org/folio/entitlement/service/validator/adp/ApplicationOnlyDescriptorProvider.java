@@ -32,13 +32,12 @@ public class ApplicationOnlyDescriptorProvider implements ApplicationDescriptorP
       return emptyList();
     }
 
-    var platformEntitledAppIds = findPlatformEntitledAppIds();
-    if (platformEntitledAppIds.isEmpty()) {
-      return requestDescriptors;
+    var platformDescriptors = context.getAppOnlyProviderLoadedPlatformAppDescriptors();
+    if (platformDescriptors == null) {
+      platformDescriptors = loadPlatformDescriptors(context);
+      context.withAppOnlyProviderLoadedPlatformAppDescriptors(platformDescriptors);
     }
 
-    var authToken = context.getEntitlementRequest().getOkapiToken();
-    var platformDescriptors = applicationManagerService.getApplicationDescriptors(platformEntitledAppIds, authToken);
     return ListUtils.union(requestDescriptors, platformDescriptors);
   }
 
@@ -50,6 +49,16 @@ public class ApplicationOnlyDescriptorProvider implements ApplicationDescriptorP
     }
 
     return loadAppDescriptors(applicationIds, request.getTenantId(), request.getOkapiToken());
+  }
+
+  private List<ApplicationDescriptor> loadPlatformDescriptors(CommonStageContext context) {
+    var platformEntitledAppIds = findPlatformEntitledAppIds();
+    if (platformEntitledAppIds.isEmpty()) {
+      return emptyList();
+    }
+
+    var authToken = context.getEntitlementRequest().getOkapiToken();
+    return applicationManagerService.getApplicationDescriptors(platformEntitledAppIds, authToken);
   }
 
   private List<String> findPlatformEntitledAppIds() {

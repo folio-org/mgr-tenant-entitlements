@@ -14,6 +14,9 @@ import static org.folio.entitlement.support.TestValues.appDescriptor;
 import static org.folio.entitlement.support.TestValues.commonStageContext;
 import static org.folio.entitlement.support.TestValues.entitlement;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
@@ -101,6 +104,43 @@ class ApplicationAndEntitledDescriptorProviderTest {
     var actual = provider.getDescriptors(stageContext(List.of(requestDescriptor)));
 
     assertThat(actual).containsExactlyInAnyOrder(requestDescriptor, platformDescriptor);
+  }
+
+  @Test
+  void getDescriptorsForContext_positive_entitledDescriptorsAreLoadedOnceAndCachedInContext() {
+    var requestDescriptor = appDescriptor(APP_BAR_ID);
+    var entitledDescriptor = appDescriptor(APP_FOO_ID);
+    var context = stageContext(List.of(requestDescriptor));
+
+    when(entitlementService.findByTenantId(TENANT_ID)).thenReturn(List.of(entitlement(APP_FOO_ID)));
+    when(applicationManagerService.getApplicationDescriptors(List.of(APP_FOO_ID), OKAPI_TOKEN))
+      .thenReturn(List.of(entitledDescriptor));
+
+    var first = provider.getDescriptors(context);
+    var second = provider.getDescriptors(context);
+
+    assertThat(first).containsExactlyInAnyOrder(requestDescriptor, entitledDescriptor);
+    assertThat(second).containsExactlyInAnyOrder(requestDescriptor, entitledDescriptor);
+    assertThat(context.getAppAndEntitledProviderLoadedAppDescriptors()).containsExactly(entitledDescriptor);
+    verify(entitlementService, times(1)).findByTenantId(TENANT_ID);
+    verify(platformEntitlementRepository, times(1)).findAll();
+    verify(applicationManagerService, times(1)).getApplicationDescriptors(List.of(APP_FOO_ID), OKAPI_TOKEN);
+  }
+
+  @Test
+  void getDescriptorsForContext_positive_emptyEntitledResultIsCached() {
+    var requestDescriptor = appDescriptor(APP_FOO_UPDATE_ID);
+    var context = stageContext(List.of(requestDescriptor));
+
+    when(entitlementService.findByTenantId(TENANT_ID)).thenReturn(List.of(entitlement(APP_FOO_ID)));
+
+    provider.getDescriptors(context);
+    var second = provider.getDescriptors(context);
+
+    assertThat(second).containsExactly(requestDescriptor);
+    assertThat(context.getAppAndEntitledProviderLoadedAppDescriptors()).isEmpty();
+    verify(entitlementService, times(1)).findByTenantId(TENANT_ID);
+    verifyNoInteractions(applicationManagerService);
   }
 
   private static Stream<Arguments> descriptorsForRequestDataProvider() {

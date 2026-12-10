@@ -13,7 +13,8 @@ import static org.folio.entitlement.support.TestUtils.verifyNoMoreInteractions;
 import static org.folio.entitlement.support.TestValues.appDescriptor;
 import static org.folio.entitlement.support.TestValues.commonStageContext;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
-import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
@@ -123,6 +124,39 @@ class ApplicationOnlyDescriptorProviderTest {
     var actual = provider.getDescriptors(context);
 
     assertThat(actual).containsExactlyInAnyOrder(requestDescriptor, platformDescriptor);
+  }
+
+  @Test
+  void getDescriptorsForContext_positive_platformDescriptorsAreLoadedOnceAndCachedInContext() {
+    var requestDescriptor = appDescriptor(APP_FOO_ID);
+    var platformDescriptor = appDescriptor(APP_PLATFORM_ID);
+    when(platformEntitlementRepository.findAll()).thenReturn(List.of(PlatformEntitlementEntity.of(APP_PLATFORM_ID)));
+    when(applicationManagerService.getApplicationDescriptors(List.of(APP_PLATFORM_ID), OKAPI_TOKEN))
+      .thenReturn(List.of(platformDescriptor));
+    var context = stageContext(entitlementRequest(List.of(APP_FOO_ID)), List.of(requestDescriptor));
+
+    var first = provider.getDescriptors(context);
+    var second = provider.getDescriptors(context);
+
+    assertThat(first).containsExactlyInAnyOrder(requestDescriptor, platformDescriptor);
+    assertThat(second).containsExactlyInAnyOrder(requestDescriptor, platformDescriptor);
+    assertThat(context.getAppOnlyProviderLoadedPlatformAppDescriptors()).containsExactly(platformDescriptor);
+    verify(platformEntitlementRepository, times(1)).findAll();
+    verify(applicationManagerService, times(1)).getApplicationDescriptors(List.of(APP_PLATFORM_ID), OKAPI_TOKEN);
+  }
+
+  @Test
+  void getDescriptorsForContext_positive_emptyPlatformResultIsCached() {
+    var requestDescriptor = appDescriptor(APP_FOO_ID);
+    when(platformEntitlementRepository.findAll()).thenReturn(emptyList());
+    var context = stageContext(List.of(requestDescriptor));
+
+    provider.getDescriptors(context);
+    var second = provider.getDescriptors(context);
+
+    assertThat(second).containsExactly(requestDescriptor);
+    assertThat(context.getAppOnlyProviderLoadedPlatformAppDescriptors()).isEmpty();
+    verify(platformEntitlementRepository, times(1)).findAll();
   }
 
   private static Stream<Arguments> descriptorsForRequestDataProvider() {

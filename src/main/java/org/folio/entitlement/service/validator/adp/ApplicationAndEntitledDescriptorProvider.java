@@ -34,9 +34,13 @@ public class ApplicationAndEntitledDescriptorProvider implements ApplicationDesc
   public List<ApplicationDescriptor> getDescriptors(CommonStageContext context) {
     var request = context.getEntitlementRequest();
 
-    var entitledAppIdsToLoad = getEntitledAppIdsToLoad(request);
-    var entitledAppDescriptors = loadAppDescriptors(entitledAppIdsToLoad, request.getTenantId(),
-      request.getOkapiToken());
+    var entitledAppDescriptors = context.getAppAndEntitledProviderLoadedAppDescriptors();
+    if (entitledAppDescriptors == null) {
+      var entitledAppIdsToLoad = getEntitledAppIdsToLoad(request);
+      entitledAppDescriptors = loadAppDescriptors(entitledAppIdsToLoad, request.getTenantId(),
+        request.getOkapiToken());
+      context.withAppAndEntitledProviderLoadedAppDescriptors(entitledAppDescriptors);
+    }
 
     var requestAppDescriptors = context.getApplicationDescriptors();
 

@@ -19,6 +19,10 @@ public class CommonStageContext extends IdentifiableStageContext {
   public static final String PARAM_ENTITLED_APP_IDS = "entitledApplicationIds";
   public static final String PARAM_ENTITLED_APP_DESCRIPTORS = "entitledApplicationDescriptors";
   public static final String PARAM_APP_AND_DEPENDENCY_DESCRIPTORS = "applicationAndDependencyDescriptors";
+  public static final String PARAM_APP_AND_ENTITLED_PROVIDER_LOADED_APP_DESCRIPTORS =
+    "applicationAndEntitledProviderLoadedAppDescriptors";
+  public static final String PARAM_APP_ONLY_PROVIDER_LOADED_PLATFORM_APP_DESCRIPTORS =
+    "applicationOnlyProviderLoadedPlatformAppDescriptors";
   public static final String PARAM_TENANT_NAME = "tenantName";
   public static final String PARAM_APP_STATE_TRANSITION_PLAN = "applicationStateTransitionPlan";
   public static final String PARAM_APP_STATE_TRANSITION_DESCRIPTORS = "applicationStateTransitionDescriptors";
@@ -74,6 +78,26 @@ public class CommonStageContext extends IdentifiableStageContext {
    */
   public List<ApplicationDescriptor> getEntitledApplicationDescriptors() {
     return context.get(PARAM_ENTITLED_APP_DESCRIPTORS);
+  }
+
+  /**
+   * Returns descriptors of applications entitled to the tenant (excluding the requested ones) and platform
+   * applications, cached by validators to avoid reloading them.
+   *
+   * @return list with loaded descriptors, or {@code null} if they have not been loaded yet
+   */
+  public List<ApplicationDescriptor> getAppAndEntitledProviderLoadedAppDescriptors() {
+    return context.get(PARAM_APP_AND_ENTITLED_PROVIDER_LOADED_APP_DESCRIPTORS);
+  }
+
+  /**
+   * Returns descriptors of platform applications loaded by {@code ApplicationOnlyDescriptorProvider} and cached
+   * to avoid reloading them.
+   *
+   * @return list with loaded descriptors, or {@code null} if they have not been loaded yet
+   */
+  public List<ApplicationDescriptor> getAppOnlyProviderLoadedPlatformAppDescriptors() {
+    return context.get(PARAM_APP_ONLY_PROVIDER_LOADED_PLATFORM_APP_DESCRIPTORS);
   }
 
   /**
@@ -163,6 +187,28 @@ public class CommonStageContext extends IdentifiableStageContext {
   }
 
   /**
+   * Caches descriptors of tenant-entitled (not in request) and platform applications used by validators.
+   *
+   * @param descriptors - loaded descriptors, may be empty
+   * @return {@link CommonStageContext} with the cached descriptors set
+   */
+  public CommonStageContext withAppAndEntitledProviderLoadedAppDescriptors(List<ApplicationDescriptor> descriptors) {
+    context.put(PARAM_APP_AND_ENTITLED_PROVIDER_LOADED_APP_DESCRIPTORS, descriptors);
+    return this;
+  }
+
+  /**
+   * Caches descriptors of platform applications loaded by {@code ApplicationOnlyDescriptorProvider}.
+   *
+   * @param descriptors - loaded descriptors, may be empty
+   * @return {@link CommonStageContext} with the cached descriptors set
+   */
+  public CommonStageContext withAppOnlyProviderLoadedPlatformAppDescriptors(List<ApplicationDescriptor> descriptors) {
+    context.put(PARAM_APP_ONLY_PROVIDER_LOADED_PLATFORM_APP_DESCRIPTORS, descriptors);
+    return this;
+  }
+
+  /**
    * Sets queued application flow ids per application id as {@link Map}.
    *
    * @param queuedApplicationFlows - queued application flow ids map
@@ -230,6 +276,8 @@ public class CommonStageContext extends IdentifiableStageContext {
     context.remove(PARAM_ENTITLED_APP_IDS);
     context.remove(PARAM_APP_AND_DEPENDENCY_DESCRIPTORS);
     context.remove(PARAM_ENTITLED_APP_DESCRIPTORS);
+    context.remove(PARAM_APP_AND_ENTITLED_PROVIDER_LOADED_APP_DESCRIPTORS);
+    context.remove(PARAM_APP_ONLY_PROVIDER_LOADED_PLATFORM_APP_DESCRIPTORS);
     context.remove(PARAM_APP_STATE_TRANSITION_PLAN);
     context.remove(PARAM_APP_STATE_TRANSITION_DESCRIPTORS);
   }
