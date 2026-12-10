@@ -28,6 +28,7 @@
   `resource-result` feedback-loop acknowledgment as an optional `consumesEvents` entry, in the module descriptor
   for `app-mgr-services` bundling. capabilitySet is not declared separately (no backing
   publisher/topic exists) ([MGRENTITLE-211](https://folio-org.atlassian.net/browse/MGRENTITLE-211))
+* Treat optional dependencies as ordering hints ([MGRENTITLE-231](https://folio-org.atlassian.net/browse/MGRENTITLE-231))
 * Allow entitlement of modules that provide no interfaces without discovery information ([MGRENTITLE-210](https://folio-org.atlassian.net/browse/MGRENTITLE-210))
 * Adjust /entitlements/{tenant}/applications by caches ([MGRENTITLE-87](https://folio-org.atlassian.net/browse/MGRENTITLE-87))
 * Add event dependency validation to the entitle, upgrade and desired-state flows: warn when an event consumed by the
