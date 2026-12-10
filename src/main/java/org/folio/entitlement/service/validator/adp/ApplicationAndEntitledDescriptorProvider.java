@@ -71,6 +71,7 @@ public class ApplicationAndEntitledDescriptorProvider implements ApplicationDesc
 
     var platformEntitledAppIds = platformEntitlementRepository.findAll().stream()
       .map(PlatformEntitlementEntity::getApplicationId)
+      .filter(notExcluded(excludedAppNames))
       .toList();
 
     return ListUtils.union(tenantEntitledAppIds, platformEntitledAppIds);
