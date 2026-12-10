@@ -58,7 +58,7 @@ class ModuleInstallationGraphTest {
   }
 
   @Test
-  void hint_sameApplicationProvider_providerOrderedFirst() {
+  void getInstallationSequence_sameApplicationProvider_providerOrderedFirst() {
     var modules = List.of(
       hintModule("m-consumer", List.of(), List.of(), List.of("x")),
       hintModule("m-provider", List.of("x"), List.of(), List.of()));
@@ -69,7 +69,7 @@ class ModuleInstallationGraphTest {
   }
 
   @Test
-  void hint_providerUnchanged_noEdge() {
+  void getInstallationSequence_providerUnchanged_noEdge() {
     var modules = List.of(
       hintModule("m-consumer", List.of(), List.of(), List.of("x")),
       hintModule("m-provider", List.of("x"), List.of(), List.of()));
@@ -80,7 +80,7 @@ class ModuleInstallationGraphTest {
   }
 
   @Test
-  void hint_consumerUnchanged_noEdge() {
+  void getInstallationSequence_consumerUnchanged_noEdge() {
     var modules = List.of(
       hintModule("m-consumer", List.of(), List.of(), List.of("x")),
       hintModule("m-provider", List.of("x"), List.of(), List.of()));
@@ -91,7 +91,7 @@ class ModuleInstallationGraphTest {
   }
 
   @Test
-  void hint_incompatibleProviderVersion_noEdge() {
+  void getInstallationSequence_incompatibleProviderVersion_noEdge() {
     var provider = new ModuleDescriptor().id("m-provider").provides(List.of(new InterfaceDescriptor("x", "2.0")));
     var modules = List.of(hintModule("m-consumer", List.of(), List.of(), List.of("x")), provider);
 
@@ -101,7 +101,7 @@ class ModuleInstallationGraphTest {
   }
 
   @Test
-  void hint_absentProvider_noEdge() {
+  void getInstallationSequence_absentProvider_noEdge() {
     var modules = List.of(hintModule("m-consumer", List.of(), List.of(), List.of("unknown")));
 
     var sequence = hintedSequence(modules, ENTITLE, Set.of("m-consumer"));
@@ -110,7 +110,7 @@ class ModuleInstallationGraphTest {
   }
 
   @Test
-  void hint_conflictWithDirectRequires_hintDroppedAndReported() {
+  void getInstallationSequence_conflictWithDirectRequires_hintDroppedAndReported() {
     var modules = List.of(
       hintModule("m-consumer", List.of("y"), List.of(), List.of("x")),
       hintModule("m-provider", List.of("x"), List.of("y"), List.of()));
@@ -121,7 +121,7 @@ class ModuleInstallationGraphTest {
   }
 
   @Test
-  void hint_conflictWithIndirectRequires_hintDropped() {
+  void getInstallationSequence_conflictWithIndirectRequires_hintDropped() {
     var modules = List.of(
       hintModule("m-consumer", List.of("y"), List.of(), List.of("x")),
       hintModule("m-middle", List.of("z"), List.of("y"), List.of()),
@@ -133,7 +133,7 @@ class ModuleInstallationGraphTest {
   }
 
   @Test
-  void hint_mutualHints_oneDroppedInStableOrder() {
+  void getInstallationSequence_mutualHints_oneDroppedInStableOrder() {
     var modules = List.of(
       hintModule("m1", List.of("a"), List.of(), List.of("b")),
       hintModule("m2", List.of("b"), List.of(), List.of("a")));
@@ -145,7 +145,7 @@ class ModuleInstallationGraphTest {
   }
 
   @Test
-  void hint_threeWayCycle_exactlyOneDropped() {
+  void getInstallationSequence_threeWayCycle_exactlyOneDropped() {
     var modules = List.of(
       hintModule("ma", List.of("a"), List.of(), List.of("b")),
       hintModule("mb", List.of("b"), List.of(), List.of("c")),
@@ -157,7 +157,7 @@ class ModuleInstallationGraphTest {
   }
 
   @Test
-  void hint_chain_providerChainOrdered() {
+  void getInstallationSequence_chain_providerChainOrdered() {
     var modules = List.of(
       hintModule("m-consumer", List.of(), List.of(), List.of("p1")),
       hintModule("m-middle", List.of("p1"), List.of(), List.of("p2")),
@@ -169,7 +169,7 @@ class ModuleInstallationGraphTest {
   }
 
   @Test
-  void hint_revoke_hintedOrderReversed() {
+  void getInstallationSequence_revoke_hintedOrderReversed() {
     var modules = List.of(
       hintModule("m-consumer", List.of(), List.of(), List.of("x")),
       hintModule("m-provider", List.of("x"), List.of(), List.of()));
@@ -180,7 +180,7 @@ class ModuleInstallationGraphTest {
   }
 
   @Test
-  void hint_preexistingHardCycle_orderUnchanged() {
+  void getInstallationSequence_preexistingHardCycle_orderUnchanged() {
     var modules = List.of(
       hintModule("m1", List.of("m1-int"), List.of("m2-int"), List.of()),
       hintModule("m2", List.of("m2-int"), List.of("m1-int"), List.of()));
@@ -192,7 +192,7 @@ class ModuleInstallationGraphTest {
   }
 
   @Test
-  void hint_uiModuleOptional_orderedAfterBackendProvider() {
+  void getInstallationSequence_uiModuleOptional_orderedAfterBackendProvider() {
     var modules = List.of(
       hintModule("folio_consumer", List.of(), List.of(), List.of("x")),
       hintModule("m-provider", List.of("x"), List.of(), List.of()));
@@ -203,7 +203,7 @@ class ModuleInstallationGraphTest {
   }
 
   @Test
-  void hint_nullChangedSet_sameAsBaseline() {
+  void getInstallationSequence_nullChangedSet_sameAsBaseline() {
     var modules = List.of(
       hintModule("m-consumer", List.of(), List.of(), List.of("x")),
       hintModule("m-provider", List.of("x"), List.of(), List.of()));
@@ -215,7 +215,7 @@ class ModuleInstallationGraphTest {
   }
 
   @Test
-  void hint_unevaluableOptionalReference_skippedAndOtherHintsApply() {
+  void getInstallationSequence_unevaluableOptionalReference_skippedAndOtherHintsApply() {
     var consumer = hintModule("m-consumer", List.of(), List.of(), List.of())
       .optional(Arrays.asList(null, InterfaceReference.of("x", "1.0")));
     var modules = List.of(consumer, hintModule("m-provider", List.of("x"), List.of(), List.of()));

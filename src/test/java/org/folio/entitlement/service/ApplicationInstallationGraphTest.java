@@ -55,7 +55,7 @@ class ApplicationInstallationGraphTest {
   }
 
   @Test
-  void hint_crossApplicationProvider_providerLayerFirst() {
+  void getInstallationSequence_crossApplicationProvider_providerLayerFirst() {
     var descriptors = List.of(consumerApp(), providerApp());
 
     var graph = new ApplicationInstallationGraph(descriptors, allChanged());
@@ -65,7 +65,7 @@ class ApplicationInstallationGraphTest {
   }
 
   @Test
-  void hint_providerApplicationMissing_noEdge() {
+  void getInstallationSequence_providerApplicationMissing_noEdge() {
     var changed = Map.of(CONSUMER_APP, Set.of(CONSUMER_MODULE));
 
     var graph = new ApplicationInstallationGraph(List.of(consumerApp()), changed);
@@ -74,7 +74,7 @@ class ApplicationInstallationGraphTest {
   }
 
   @Test
-  void hint_providerModuleUnchanged_noEdge() {
+  void getInstallationSequence_providerModuleUnchanged_noEdge() {
     var changed = Map.of(CONSUMER_APP, Set.of(CONSUMER_MODULE));
 
     var graph = new ApplicationInstallationGraph(List.of(consumerApp(), providerApp()), changed);
@@ -83,7 +83,7 @@ class ApplicationInstallationGraphTest {
   }
 
   @Test
-  void hint_consumerModuleUnchanged_noEdge() {
+  void getInstallationSequence_consumerModuleUnchanged_noEdge() {
     var changed = Map.of(PROVIDER_APP, Set.of(PROVIDER_MODULE));
 
     var graph = new ApplicationInstallationGraph(List.of(consumerApp(), providerApp()), changed);
@@ -92,7 +92,7 @@ class ApplicationInstallationGraphTest {
   }
 
   @Test
-  void hint_redundantWithDeclaredDependency_countedNotAccepted() {
+  void getInstallationSequence_redundantWithDeclaredDependency_countedNotAccepted() {
     var consumer = appDescriptor(CONSUMER_APP, dependency(PROVIDER_APP))
       .moduleDescriptors(List.of(module(CONSUMER_MODULE, List.of(), List.of("p-if"))));
     var graph = new ApplicationInstallationGraph(List.of(consumer, providerApp()), allChanged());
@@ -103,7 +103,7 @@ class ApplicationInstallationGraphTest {
   }
 
   @Test
-  void hint_conflictWithDeclaredDependency_hintDroppedAndReported() {
+  void getInstallationSequence_conflictWithDeclaredDependency_hintDroppedAndReported() {
     var provider = appDescriptor(PROVIDER_APP, dependency(CONSUMER_APP))
       .moduleDescriptors(List.of(module(PROVIDER_MODULE, List.of("p-if"), List.of())));
     var graph = new ApplicationInstallationGraph(List.of(consumerApp(), provider), allChanged());
@@ -114,7 +114,7 @@ class ApplicationInstallationGraphTest {
   }
 
   @Test
-  void hint_mutualCrossApplicationHints_oneDroppedInStableOrder() {
+  void getInstallationSequence_mutualCrossApplicationHints_oneDroppedInStableOrder() {
     var consumer = appDescriptor(CONSUMER_APP)
       .moduleDescriptors(List.of(module(CONSUMER_MODULE, List.of("c-if"), List.of("p-if"))));
     var provider = appDescriptor(PROVIDER_APP)
@@ -126,7 +126,7 @@ class ApplicationInstallationGraphTest {
   }
 
   @Test
-  void hint_sameApplicationInterface_ignoredByApplicationGraph() {
+  void getInstallationSequence_sameApplicationInterface_ignoredByApplicationGraph() {
     var app = appDescriptor(CONSUMER_APP).moduleDescriptors(List.of(
       module(CONSUMER_MODULE, List.of("p-if"), List.of()),
       module("mod-other-1.0.0", List.of(), List.of("p-if"))));
@@ -138,7 +138,7 @@ class ApplicationInstallationGraphTest {
   }
 
   @Test
-  void hint_hardApplicationCycle_stillThrowsWithHints() {
+  void getInstallationSequence_hardApplicationCycle_stillThrowsWithHints() {
     var descriptors = List.of(
       appDescriptor("app-a-1.0.0", dependency("app-b-1.0.0")),
       appDescriptor("app-b-1.0.0", dependency("app-a-1.0.0")));
@@ -152,7 +152,7 @@ class ApplicationInstallationGraphTest {
   }
 
   @Test
-  void hint_unevaluableOptionalReference_skippedAndOtherHintsApply() {
+  void getInstallationSequence_unevaluableOptionalReference_skippedAndOtherHintsApply() {
     var consumerModule = module(CONSUMER_MODULE, List.of(), List.of())
       .optional(Arrays.asList(null, InterfaceReference.of("p-if", "1.0")));
     var consumer = appDescriptor(CONSUMER_APP).moduleDescriptors(List.of(consumerModule));
@@ -163,7 +163,7 @@ class ApplicationInstallationGraphTest {
   }
 
   @Test
-  void hint_nullChangedMap_sameAsBaseline() {
+  void getInstallationSequence_nullChangedMap_sameAsBaseline() {
     var graph = new ApplicationInstallationGraph(List.of(consumerApp(), providerApp()), null);
 
     assertThat(graph.getInstallationSequence()).isEqualTo(List.of(Set.of(CONSUMER_APP, PROVIDER_APP)));
