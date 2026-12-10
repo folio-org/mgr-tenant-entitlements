@@ -33,8 +33,8 @@ public record OrderingDiff(int baselineDepth, int hintedDepth, List<Change> chan
 
     var changes = new ArrayList<Change>();
     for (var id : ids) {
-      var baselineLevel = baselineLevels.getOrDefault(id, -1);
-      var hintedLevel = hintedLevels.getOrDefault(id, -1);
+      int baselineLevel = baselineLevels.getOrDefault(id, -1);
+      int hintedLevel = hintedLevels.getOrDefault(id, -1);
       if (baselineLevel != hintedLevel) {
         changes.add(new Change(id, baselineLevel, hintedLevel));
       }
