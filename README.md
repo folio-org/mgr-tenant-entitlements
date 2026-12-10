@@ -26,6 +26,7 @@ Version 2.0. See the file "[LICENSE](LICENSE)" for more information.
   * [Retry configuration](#retry-configuration)
   * [Asynchronous tenant API](#asynchronous-tenant-api)
   * [Flow Engine configuration](#flow-engine-configuration)
+  * [Module ordering with optional dependencies](#module-ordering-with-optional-dependencies)
   * [API Gateway Service Registration](#api-gateway-service-registration)
   * [API Gateway Route Registration](#api-gateway-route-registration)
 * [Kafka Integration](#kafka-integration)
@@ -228,7 +229,6 @@ startup. They are planned for removal in the Vetch flower release.
 | EVENT_CONFIRMATION_WAIT_POLL_INTERVAL        | 2s            |  false   | How often the event confirmation wait stage re-checks which published events are still unconfirmed. Spring `Duration` syntax. |
 | EVENT_CONFIRMATION_WAIT_MAX                  | 5m            |  false   | Maximum time the event confirmation wait stage holds a flow. On timeout the stage and the flow fail, naming each unconfirmed event. Must be below `ASYNC_CONFIRMATION_TIMEOUT` (startup fails otherwise), which only acts as a backstop. The wait is a no-op unless `EVENT_PUBLISHER_AWAIT_COMPLETION=true`, and then `EVENT_CONFIRMATION_ENABLED=true` must be set in mod-scheduler, mod-users-keycloak and mod-roles-keycloak, otherwise the wait never succeeds. |
 | ASYNC_CONFIRMATION_TIMEOUT                   | 90m           |  false   | How long a flow may wait for async stage confirmations before the sweeper marks it `FAILED`. Uses Spring `Duration` syntax (e.g. `90m`, `1h`). Only applies when `EVENT_PUBLISHER_AWAIT_COMPLETION=true`. |
-| ENTITLEMENT_ORDERING_OPTIONAL_HINTS_MODE     | OFF           |  false   | Mode of the optional-interface ordering hints (`OFF`, `SHADOW` or `ON`). `OFF` ignores module `optional` interfaces. `SHADOW` computes the hinted ordering, executes the current ordering and logs the difference without failing any flow. `ON` executes the ordering with hints. See `docs/features/optional-dependency-ordering.md`. |
 | ASYNC_CONFIRMATION_SWEEP_INTERVAL            | 5m            |  false   | Fixed delay between successive sweeper runs. Uses Spring `Duration` syntax (e.g. `5m`, `1h`). |
 
 ### SSL Configuration environment variables
@@ -470,6 +470,14 @@ Production:
 FLOW_ENGINE_THREADS_NUM=10
 FLOW_ENGINE_MODULE_INSTALLER_THREADS=6
 ```
+
+### Module ordering with optional dependencies
+
+Modules may declare interfaces they use only as `optional`. With the ordering hints enabled, a compatible provider changed by the same operation is installed before its consumer. See [Optional Dependency Ordering](docs/features/optional-dependency-ordering.md).
+
+| Name                                         | Default value |  Required   | Description |
+|:---------------------------------------------|:--------------|:-----------:|:------------|
+| ENTITLEMENT_ORDERING_OPTIONAL_HINTS_MODE     | OFF           |    false    | Mode of the optional-interface ordering hints: `OFF` ignores module `optional` interfaces, `SHADOW` computes the hinted ordering, executes the current one and logs the difference without failing any flow, `ON` executes the ordering with hints. |
 
 ### API Gateway Service Registration
 
