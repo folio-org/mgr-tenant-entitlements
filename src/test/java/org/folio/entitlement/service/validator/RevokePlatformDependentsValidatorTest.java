@@ -60,7 +60,7 @@ class RevokePlatformDependentsValidatorTest {
 
     assertThatThrownBy(() -> validator.execute(context))
       .isInstanceOf(RequestValidationException.class)
-      .hasMessage("Platform applications have dependents ")
+      .hasMessage("Platform applications have dependents")
       .satisfies(ex -> assertThat(((RequestValidationException) ex).getErrorParameters())
         .singleElement()
         .satisfies(p -> {

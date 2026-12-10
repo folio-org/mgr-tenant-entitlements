@@ -37,7 +37,7 @@ public class RevokePlatformDependentsValidator extends DatabaseLoggingStage<Comm
       .toList();
 
     if (!violations.isEmpty()) {
-      throw new RequestValidationException("Platform applications have dependents ", violations);
+      throw new RequestValidationException("Platform applications have dependents", violations);
     }
   }
 }
