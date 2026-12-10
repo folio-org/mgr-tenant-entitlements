@@ -1,0 +1,29 @@
+{
+  "request": {
+    "method": "GET",
+    "urlPath": "/applications/ordering-provider-1.0.0/discovery",
+    "queryParameters": {
+      "limit": {
+        "equalTo": "100"
+      }
+    },
+    "headers": {
+      "x-okapi-token": {
+        "matches": ".+"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "discovery": [{"id": "ordering-provider-1.0.0", "name": "ordering-provider", "version": "1.0.0", "location": "{{request.baseUrl}}/ordering-provider"}],
+      "totalRecords": 1
+    },
+    "transformers": [
+      "response-template"
+    ]
+  }
+}

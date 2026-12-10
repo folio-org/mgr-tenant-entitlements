@@ -1,0 +1,29 @@
+{
+  "request": {
+    "method": "GET",
+    "urlPath": "/applications/ordering-single-1.0.0/discovery",
+    "queryParameters": {
+      "limit": {
+        "equalTo": "100"
+      }
+    },
+    "headers": {
+      "x-okapi-token": {
+        "matches": ".+"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "discovery": [{"id": "ordering-consumer-1.0.0", "name": "ordering-consumer", "version": "1.0.0", "location": "{{request.baseUrl}}/ordering-consumer"}, {"id": "ordering-provider-1.0.0", "name": "ordering-provider", "version": "1.0.0", "location": "{{request.baseUrl}}/ordering-provider"}],
+      "totalRecords": 2
+    },
+    "transformers": [
+      "response-template"
+    ]
+  }
+}
