@@ -21,14 +21,14 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 @UnitTest
 @ExtendWith(MockitoExtension.class)
-class PlatformUpgradeEntitledDescriptorLoaderTest {
+class PlatformEntitledDescriptorLoaderTest {
 
   private static final String APP_V1 = "app-platform-1.0.0";
   private static final String APP_V2 = "app-platform-2.0.0";
   private static final String OTHER_V1 = "other-platform-1.0.0";
   private static final String OTHER_V2 = "other-platform-2.0.0";
 
-  @InjectMocks private PlatformUpgradeEntitledDescriptorLoader loader;
+  @InjectMocks private PlatformEntitledDescriptorLoader loader;
   @Mock private PlatformEntitlementRepository repository;
   @Mock private ApplicationManagerService applicationManagerService;
 

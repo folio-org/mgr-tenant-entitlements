@@ -32,11 +32,13 @@ public class ApplicationOnlyDescriptorProvider implements ApplicationDescriptorP
       return emptyList();
     }
 
-    var platformDescriptors = context.getPlatformEntitledApplicationDescriptors();
-    if (isEmpty(platformDescriptors)) {
+    var platformEntitledAppIds = findPlatformEntitledAppIds();
+    if (platformEntitledAppIds.isEmpty()) {
       return requestDescriptors;
     }
 
+    var authToken = context.getEntitlementRequest().getOkapiToken();
+    var platformDescriptors = applicationManagerService.getApplicationDescriptors(platformEntitledAppIds, authToken);
     return ListUtils.union(requestDescriptors, platformDescriptors);
   }
 

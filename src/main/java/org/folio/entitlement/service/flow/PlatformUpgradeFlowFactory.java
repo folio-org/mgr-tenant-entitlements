@@ -7,7 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.folio.entitlement.domain.model.EntitlementRequest;
 import org.folio.entitlement.service.stage.FinishedFlowFinalizer;
 import org.folio.entitlement.service.stage.FlowInitializer;
-import org.folio.entitlement.service.stage.PlatformUpgradeEntitledDescriptorLoader;
+import org.folio.entitlement.service.stage.PlatformEntitledDescriptorLoader;
 import org.folio.entitlement.service.validator.PlatformApplicationsValidator;
 import org.folio.entitlement.service.validator.PlatformDependentsValidator;
 import org.folio.entitlement.service.validator.PlatformDistinctApplicationsValidator;
@@ -31,7 +31,7 @@ public class PlatformUpgradeFlowFactory implements FlowFactory {
   private final PlatformEntitlementExistToUpgradeValidator entitlementExistToUpgradeValidator;
   private final PlatformDependentsValidator platformDependentsValidator;
   private final PlatformTenantDependentsValidator tenantDependentsValidator;
-  private final PlatformUpgradeEntitledDescriptorLoader entitledDescriptorLoader;
+  private final PlatformEntitledDescriptorLoader entitledDescriptorLoader;
   private final ApplicationFlowQueuingStage applicationFlowQueuingStage;
   private final BaseApplicationsFlowProvider applicationsFlowProvider;
 

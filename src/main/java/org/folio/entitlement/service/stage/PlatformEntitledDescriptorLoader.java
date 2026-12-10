@@ -18,7 +18,7 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @RequiredArgsConstructor
-public class PlatformUpgradeEntitledDescriptorLoader extends DatabaseLoggingStage<CommonStageContext> {
+public class PlatformEntitledDescriptorLoader extends DatabaseLoggingStage<CommonStageContext> {
 
   private final PlatformEntitlementRepository repository;
   private final ApplicationManagerService applicationManagerService;

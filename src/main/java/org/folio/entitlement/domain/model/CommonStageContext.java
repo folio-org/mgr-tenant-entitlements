@@ -18,7 +18,6 @@ public class CommonStageContext extends IdentifiableStageContext {
   public static final String PARAM_QUEUED_APP_FLOWS = "queuedApplicationFlows";
   public static final String PARAM_ENTITLED_APP_IDS = "entitledApplicationIds";
   public static final String PARAM_ENTITLED_APP_DESCRIPTORS = "entitledApplicationDescriptors";
-  public static final String PARAM_PLATFORM_ENTITLED_APP_DESCRIPTORS = "platformEntitledApplicationDescriptors";
   public static final String PARAM_APP_AND_DEPENDENCY_DESCRIPTORS = "applicationAndDependencyDescriptors";
   public static final String PARAM_TENANT_NAME = "tenantName";
   public static final String PARAM_APP_STATE_TRANSITION_PLAN = "applicationStateTransitionPlan";
@@ -69,21 +68,12 @@ public class CommonStageContext extends IdentifiableStageContext {
   }
 
   /**
-   * Returns all entitled tenant or platform application descriptors for upgrade request.
+   * Returns all entitled application descriptors for upgrade request.
    *
    * @return list with loaded entitled application descriptors
    */
   public List<ApplicationDescriptor> getEntitledApplicationDescriptors() {
     return context.get(PARAM_ENTITLED_APP_DESCRIPTORS);
-  }
-
-  /**
-   * Returns descriptors of the platform entitled applications, or {@code null} if they were not loaded.
-   *
-   * @return list with loaded platform entitled application descriptors
-   */
-  public List<ApplicationDescriptor> getPlatformEntitledApplicationDescriptors() {
-    return context.get(PARAM_PLATFORM_ENTITLED_APP_DESCRIPTORS);
   }
 
   /**
@@ -173,18 +163,6 @@ public class CommonStageContext extends IdentifiableStageContext {
   }
 
   /**
-   * Sets descriptors of the platform entitled applications.
-   *
-   * @param applicationDescriptors - descriptors of the platform entitled applications
-   * @return {@link CommonStageContext} with platform entitled application descriptors set
-   */
-  public CommonStageContext withPlatformEntitledApplicationDescriptors(
-    List<ApplicationDescriptor> applicationDescriptors) {
-    context.put(PARAM_PLATFORM_ENTITLED_APP_DESCRIPTORS, applicationDescriptors);
-    return this;
-  }
-
-  /**
    * Sets queued application flow ids per application id as {@link Map}.
    *
    * @param queuedApplicationFlows - queued application flow ids map
@@ -252,7 +230,6 @@ public class CommonStageContext extends IdentifiableStageContext {
     context.remove(PARAM_ENTITLED_APP_IDS);
     context.remove(PARAM_APP_AND_DEPENDENCY_DESCRIPTORS);
     context.remove(PARAM_ENTITLED_APP_DESCRIPTORS);
-    context.remove(PARAM_PLATFORM_ENTITLED_APP_DESCRIPTORS);
     context.remove(PARAM_APP_STATE_TRANSITION_PLAN);
     context.remove(PARAM_APP_STATE_TRANSITION_DESCRIPTORS);
   }
