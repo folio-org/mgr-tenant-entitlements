@@ -93,6 +93,19 @@ class ApplicationOnlyDescriptorProviderTest {
     assertThat(actual).containsExactlyInAnyOrder(requestDescriptor, platformDescriptor);
   }
 
+  @Test
+  void getDescriptorsForRequest_positive_requestedPlatformEntitledApplicationIsRequestedOnce() {
+    var fooDescriptor = appDescriptor(APP_FOO_ID);
+    var platformDescriptor = appDescriptor(APP_PLATFORM_ID);
+    when(platformEntitlementRepository.findAll()).thenReturn(List.of(PlatformEntitlementEntity.of(APP_PLATFORM_ID)));
+    when(applicationManagerService.getApplicationDescriptors(List.of(APP_FOO_ID, APP_PLATFORM_ID), OKAPI_TOKEN))
+      .thenReturn(List.of(fooDescriptor, platformDescriptor));
+
+    var actual = provider.getDescriptors(entitlementRequest(List.of(APP_FOO_ID, APP_PLATFORM_ID)));
+
+    assertThat(actual).containsExactlyInAnyOrder(fooDescriptor, platformDescriptor);
+  }
+
   @ParameterizedTest(name = "[{index}] {0}")
   @MethodSource("descriptorsForContextDataProvider")
   void getDescriptorsForContext_positive(@SuppressWarnings("unused") String testName,

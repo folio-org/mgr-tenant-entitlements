@@ -3,9 +3,9 @@ package org.folio.entitlement.service.validator.adp;
 import static java.util.Collections.emptyList;
 import static org.apache.commons.collections4.CollectionUtils.isEmpty;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.collections4.ListUtils;
@@ -43,10 +43,10 @@ public class ApplicationOnlyDescriptorProvider implements ApplicationDescriptorP
 
   @Override
   public List<ApplicationDescriptor> getDescriptors(EntitlementRequest request) {
-    var applicationIds = new ArrayList<>(request.getApplications());
-    if (!applicationIds.isEmpty()) {
-      applicationIds.addAll(findPlatformEntitledAppIds());
-    }
+    var requestAppIds = request.getApplications();
+    var applicationIds = requestAppIds.isEmpty()
+      ? requestAppIds
+      : Stream.concat(requestAppIds.stream(), findPlatformEntitledAppIds().stream()).distinct().toList();
 
     return loadAppDescriptors(applicationIds, request.getTenantId(), request.getOkapiToken());
   }
