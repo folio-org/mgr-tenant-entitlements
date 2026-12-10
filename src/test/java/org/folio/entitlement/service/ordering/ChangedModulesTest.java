@@ -3,6 +3,7 @@ package org.folio.entitlement.service.ordering;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.folio.common.utils.CollectionUtils.mapItems;
 import static org.folio.entitlement.domain.dto.EntitlementType.ENTITLE;
+import static org.folio.entitlement.domain.dto.EntitlementType.PLATFORM_ENTITLE;
 import static org.folio.entitlement.domain.dto.EntitlementType.PLATFORM_UPGRADE;
 import static org.folio.entitlement.domain.dto.EntitlementType.REVOKE;
 import static org.folio.entitlement.domain.dto.EntitlementType.UPGRADE;
@@ -101,6 +102,24 @@ class ChangedModulesTest {
       "app-new-1.0.0", Set.of("mod-n-1.0.0"),
       "app-up-2.0.0", Set.of("mod-u-2.0.0"),
       "app-rv-1.0.0", Set.of("mod-r-1.0.0")));
+  }
+
+  @Test
+  void of_platformEntitle_allModules() {
+    var target = app("app-foo-1.0.0", List.of("mod-a-1.0.0", "mod-b-1.0.0"), List.of());
+
+    var changed = ChangedModules.of(target, null, PLATFORM_ENTITLE);
+
+    assertThat(changed).containsExactlyInAnyOrder("mod-a-1.0.0", "mod-b-1.0.0");
+  }
+
+  @Test
+  void byApplication_upgradeWithoutEntitledDescriptor_allModulesChanged() {
+    var entitlements = List.of(ApplicationEntitlement.upgrade(app("app-foo-1.0.0", List.of("mod-a-1.0.0"), List.of())));
+
+    var changed = ChangedModules.byApplication(entitlements, Map.of());
+
+    assertThat(changed).isEqualTo(Map.of("app-foo-1.0.0", Set.of("mod-a-1.0.0")));
   }
 
   private static ApplicationDescriptor app(String id, List<String> modules, List<String> uiModules) {

@@ -170,6 +170,35 @@ class ApplicationInstallationGraphTest {
     assertThat(graph.getHintReport().accepted()).isEmpty();
   }
 
+  @Test
+  void getInstallationSequence_multipleProviderApplications_consumerAfterAllProviders() {
+    var providerA = appDescriptor("app-p1-1.0.0")
+      .moduleDescriptors(List.of(module("mod-p1-1.0.0", List.of("p-if"), List.of())));
+    var providerB = appDescriptor("app-p2-1.0.0")
+      .moduleDescriptors(List.of(module("mod-p2-1.0.0", List.of("p-if"), List.of())));
+    var changed = Map.of(
+      CONSUMER_APP, Set.of(CONSUMER_MODULE),
+      "app-p1-1.0.0", Set.of("mod-p1-1.0.0"),
+      "app-p2-1.0.0", Set.of("mod-p2-1.0.0"));
+
+    var graph = new ApplicationInstallationGraph(List.of(consumerApp(), providerA, providerB), changed);
+
+    assertThat(graph.getInstallationSequence())
+      .isEqualTo(List.of(Set.of("app-p1-1.0.0", "app-p2-1.0.0"), Set.of(CONSUMER_APP)));
+  }
+
+  @Test
+  void getInstallationSequence_indirectConflictWithDeclaredDependency_hintDropped() {
+    var provider = appDescriptor(PROVIDER_APP, dependency("app-x-1.0.0"))
+      .moduleDescriptors(List.of(module(PROVIDER_MODULE, List.of("p-if"), List.of())));
+    var intermediate = appDescriptor("app-x-1.0.0", dependency(CONSUMER_APP));
+    var graph = new ApplicationInstallationGraph(List.of(consumerApp(), provider, intermediate), allChanged());
+
+    assertThat(graph.getInstallationSequence())
+      .isEqualTo(List.of(Set.of(CONSUMER_APP), Set.of("app-x-1.0.0"), Set.of(PROVIDER_APP)));
+    assertThat(graph.getHintReport().dropped()).hasSize(1);
+  }
+
   private static Map<String, Set<String>> allChanged() {
     return Map.of(CONSUMER_APP, Set.of(CONSUMER_MODULE), PROVIDER_APP, Set.of(PROVIDER_MODULE));
   }

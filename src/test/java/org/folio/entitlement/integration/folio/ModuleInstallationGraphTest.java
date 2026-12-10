@@ -225,6 +225,30 @@ class ModuleInstallationGraphTest {
     assertThat(graph.getHintReport().skipped()).isEqualTo(1);
   }
 
+  @Test
+  void getInstallationSequence_multipleProviders_consumerAfterAllProviders() {
+    var modules = List.of(
+      hintModule("m-consumer", List.of(), List.of(), List.of("x")),
+      hintModule("m-provider-a", List.of("x"), List.of(), List.of()),
+      hintModule("m-provider-b", List.of("x"), List.of(), List.of()));
+
+    var sequence = hintedSequence(modules, ENTITLE, Set.of("m-consumer", "m-provider-a", "m-provider-b"));
+
+    assertThat(sequence).isEqualTo(List.of(List.of("m-provider-a", "m-provider-b"), List.of("m-consumer")));
+  }
+
+  @Test
+  void getInstallationSequence_hardCycleMemberHintedToOutsideProvider_cycleWaitsForProvider() {
+    var modules = List.of(
+      hintModule("m1", List.of("a"), List.of("b"), List.of("x")),
+      hintModule("m2", List.of("b"), List.of("a"), List.of()),
+      hintModule("m3", List.of("x"), List.of(), List.of()));
+
+    var sequence = hintedSequence(modules, ENTITLE, Set.of("m1", "m2", "m3"));
+
+    assertThat(sequence).isEqualTo(List.of(List.of("m3"), List.of("m1", "m2")));
+  }
+
   private static List<List<String>> hintedSequence(List<ModuleDescriptor> modules, EntitlementType type,
     Set<String> changedModuleIds) {
     return new ModuleInstallationGraph(modules, type, changedModuleIds).getInstallationSequence();

@@ -46,6 +46,7 @@ class ModuleSequenceProviderTest {
   private static final String MOD_FOO_V2_ID = "mod-foo-2.0.0";
   private static final String MOD_BAR_ID = "mod-bar-1.0.0";
   private static final String MOD_CONSUMER_ID = "mod-cons-1.0.0";
+  private static final String MOD_CONSUMER_V2_ID = "mod-cons-2.0.0";
   private static final String UI_FOO_ID = "folio_foo-1.0.0";
   private static final String UI_BAR_ID = "folio_bar-2.0.0";
 
@@ -204,6 +205,41 @@ class ModuleSequenceProviderTest {
       : flowParameters(request, descriptor, entitled);
     var stageContext = appStageContext(FLOW_STAGE_ID, flowParams, emptyMap());
     return new ModuleSequenceProvider(properties).getSequence(stageContext, MODULE);
+  }
+
+  @Test
+  void getSequence_hintsOnUpgradeWithChangedProvider_providerFirst() {
+    var consumerV2 = new ModuleDescriptor()
+      .id(MOD_CONSUMER_V2_ID)
+      .optional(List.of(new InterfaceReference().id("foo-api").version("1.0")));
+    var applicationDescriptor = appDescriptor(List.of(consumerV2, fooModuleDesc()), emptyList());
+    var entitled = appDescriptor(List.of(consumerModuleDesc()), emptyList());
+
+    var sequence = sequenceWith(OptionalHintsMode.ON, request(UPGRADE), applicationDescriptor, entitled);
+
+    assertThat(sequence).isEqualTo(new ModulesSequence(List.of(
+      List.of(holder(fooModuleDesc(), null)),
+      List.of(holder(consumerV2, consumerModuleDesc()))), emptyList()));
+  }
+
+  @Test
+  void getSequence_hintsOnUiModule_providerFirst() {
+    var uiProvider = new ModuleDescriptor()
+      .id("folio_prov-1.0.0")
+      .provides(List.of(new InterfaceDescriptor().id("foo-api").version("1.0")));
+    var uiConsumer = new ModuleDescriptor()
+      .id("folio_cons-1.0.0")
+      .optional(List.of(new InterfaceReference().id("foo-api").version("1.0")));
+    var properties = new OptionalHintsProperties();
+    properties.setMode(OptionalHintsMode.ON);
+    var descriptor = appDescriptor(emptyList(), List.of(uiConsumer, uiProvider));
+    var stageContext = appStageContext(FLOW_STAGE_ID, flowParameters(request(ENTITLE), descriptor), emptyMap());
+
+    var sequence = new ModuleSequenceProvider(properties).getSequence(stageContext, UI_MODULE);
+
+    assertThat(sequence).isEqualTo(new ModulesSequence(List.of(
+      List.of(holder(uiProvider, null)),
+      List.of(holder(uiConsumer, null))), emptyList()));
   }
 
   private static ModuleDescriptorHolder holder(ModuleDescriptor descriptor, ModuleDescriptor installed) {
