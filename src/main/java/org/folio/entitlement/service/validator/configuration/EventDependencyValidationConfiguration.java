@@ -2,6 +2,7 @@ package org.folio.entitlement.service.validator.configuration;
 
 import org.folio.entitlement.domain.dto.EntitlementRequestType;
 import org.folio.entitlement.service.validator.EventDependencyValidator;
+import org.folio.entitlement.service.validator.adp.ApplicationAndDependencyDescriptorProvider;
 import org.folio.entitlement.service.validator.adp.ApplicationAndEntitledDescriptorProvider;
 import org.folio.entitlement.service.validator.adp.ApplicationOnlyDescriptorProvider;
 import org.springframework.beans.factory.annotation.Value;
@@ -20,7 +21,7 @@ public class EventDependencyValidationConfiguration {
 
   @Bean
   public EventDependencyValidator entitlementEventDependencyValidator(
-    ApplicationAndEntitledDescriptorProvider descriptorProvider, @Value(VAL_STRICT) boolean strict) {
+    ApplicationAndDependencyDescriptorProvider descriptorProvider, @Value(VAL_STRICT) boolean strict) {
     return new EventDependencyValidator(EntitlementRequestType.ENTITLE, descriptorProvider, strict);
   }
 
