@@ -107,6 +107,21 @@ class ApplicationAndEntitledDescriptorProviderTest {
   }
 
   @Test
+  void getDescriptorsForRequest_positive_platformEntitledPreviousVersionOfRequestedAppIsExcluded() {
+    var requestedAppIds = List.of(APP_FOO_UPDATE_ID);
+
+    when(entitlementService.findByTenantId(TENANT_ID)).thenReturn(emptyList());
+    when(platformEntitlementRepository.findAll()).thenReturn(List.of(PlatformEntitlementEntity.of(APP_FOO_ID)));
+    when(applicationManagerService.getApplicationDescriptors(requestedAppIds, OKAPI_TOKEN))
+      .thenReturn(List.of(appDescriptor(APP_FOO_UPDATE_ID)));
+
+    var actual = provider.getDescriptors(entitlementRequest(requestedAppIds));
+
+    assertThat(actual).containsExactly(appDescriptor(APP_FOO_UPDATE_ID));
+    verify(applicationManagerService).getApplicationDescriptors(requestedAppIds, OKAPI_TOKEN);
+  }
+
+  @Test
   void getDescriptorsForContext_positive_entitledDescriptorsAreLoadedOnceAndCachedInContext() {
     var requestDescriptor = appDescriptor(APP_BAR_ID);
     var entitledDescriptor = appDescriptor(APP_FOO_ID);
