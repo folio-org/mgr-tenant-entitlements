@@ -90,6 +90,15 @@ class LayerFlowProviderTest {
     assertThat(layers).isEqualTo(List.of(Set.of(CONSUMER_APP_ID, PROVIDER_APP_ID)));
   }
 
+  @Test
+  void getApplicationLayers_onDesiredStateSetsComputedSeparately_noCrossSetEdge() {
+    var revokeLayers = layers(ON, List.of(consumerRevoke()), List.of(), true);
+    var entitleLayers = layers(ON, List.of(providerEntitle()), List.of(), false);
+
+    assertThat(revokeLayers).isEqualTo(List.of(Set.of(CONSUMER_APP_ID)));
+    assertThat(entitleLayers).isEqualTo(List.of(Set.of(PROVIDER_APP_ID)));
+  }
+
   private static List<Set<String>> layers(OptionalHintsMode mode, List<ApplicationEntitlement> entitlements,
     List<ApplicationDescriptor> entitled, boolean reversed) {
     var properties = new OptionalHintsProperties();

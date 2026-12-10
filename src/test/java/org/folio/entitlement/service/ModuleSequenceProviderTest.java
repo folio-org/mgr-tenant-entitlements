@@ -242,6 +242,21 @@ class ModuleSequenceProviderTest {
       List.of(holder(uiConsumer, null))), emptyList()));
   }
 
+  @Test
+  void getSequence_hintsOnDeprecatedModules_neverHinted() {
+    var deprecatedProvider = new ModuleDescriptor()
+      .id("mod-prov-1.0.0")
+      .provides(List.of(new InterfaceDescriptor().id("foo-api").version("1.0")));
+    var applicationDescriptor = appDescriptor(List.of(fooModuleDesc()), emptyList());
+    var entitled = appDescriptor(List.of(consumerModuleDesc(), deprecatedProvider, fooModuleDesc()), emptyList());
+
+    var sequence = sequenceWith(OptionalHintsMode.ON, request(UPGRADE), applicationDescriptor, entitled);
+
+    assertThat(sequence).isEqualTo(new ModulesSequence(
+      List.of(List.of(holder(fooModuleDesc(), fooModuleDesc()))),
+      List.of(List.of(consumerModuleDesc(), deprecatedProvider))));
+  }
+
   private static ModuleDescriptorHolder holder(ModuleDescriptor descriptor, ModuleDescriptor installed) {
     return new ModuleDescriptorHolder(descriptor, installed);
   }

@@ -150,6 +150,16 @@ class HintFilterTest {
     assertThat(result.skipped()).isEqualTo(3);
   }
 
+  @Test
+  void filter_providerAbsentFromDependencyMap_accepted() {
+    var dependsOn = Map.of("x", Set.of("y"));
+
+    var result = HintFilter.filter(dependsOn, List.of(edge("c", "p", "i")));
+
+    assertThat(result.accepted()).containsExactly(edge("c", "p", "i"));
+    assertThat(result.dropped()).isEmpty();
+  }
+
   private static HintEdge edge(String consumerId, String providerId, String... interfaceIds) {
     return new HintEdge(consumerId, providerId, new TreeSet<>(List.of(interfaceIds)));
   }
