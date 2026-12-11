@@ -1,6 +1,7 @@
 package org.folio.entitlement.service.flow;
 
 import static org.folio.common.utils.CollectionUtils.mapItems;
+import static org.folio.entitlement.domain.dto.EntitlementRequestType.PLATFORM_REVOKE;
 import static org.folio.entitlement.domain.dto.EntitlementRequestType.REVOKE;
 import static org.folio.entitlement.utils.EntitlementServiceUtils.toEntitlementType;
 
@@ -27,7 +28,7 @@ public class BaseApplicationsFlowProvider extends AbstractApplicationsFlowProvid
     var appEntitlements = mapItems(descriptors, d ->
       new ApplicationEntitlement(toEntitlementType(entitlementRequestType), d));
 
-    return entitlementRequestType != REVOKE
+    return entitlementRequestType != REVOKE && entitlementRequestType != PLATFORM_REVOKE
       ? layerFlowProvider.prepareLayeredFlows(ctx, appEntitlements)
       : layerFlowProvider.prepareLayeredFlowsReversed(ctx, appEntitlements);
   }

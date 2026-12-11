@@ -2,6 +2,7 @@ package org.folio.entitlement.service.flow;
 
 import static org.folio.entitlement.domain.dto.EntitlementRequestType.ENTITLE;
 import static org.folio.entitlement.domain.dto.EntitlementRequestType.PLATFORM_ENTITLE;
+import static org.folio.entitlement.domain.dto.EntitlementRequestType.PLATFORM_REVOKE;
 import static org.folio.entitlement.domain.dto.EntitlementRequestType.PLATFORM_UPGRADE;
 import static org.folio.entitlement.domain.dto.EntitlementRequestType.REVOKE;
 import static org.folio.entitlement.domain.dto.EntitlementRequestType.STATE;
@@ -30,14 +31,16 @@ public class FlowProvider {
    */
   public FlowProvider(EntitleFlowFactory entitleFlowFactory, UpgradeFlowFactory upgradeFlowFactory,
     RevokeFlowFactory revokeFlowFactory, DesiredStateFlowFactory stateFlowFactory,
-    PlatformEntitleFlowFactory platformEntitleFlowFactory, PlatformUpgradeFlowFactory platformUpgradeFlowFactory) {
+    PlatformEntitleFlowFactory platformEntitleFlowFactory, PlatformUpgradeFlowFactory platformUpgradeFlowFactory,
+    PlatformRevokeFlowFactory platformRevokeFlowFactory) {
     this.flowFactories = Map.of(
       ENTITLE, entitleFlowFactory,
       REVOKE, revokeFlowFactory,
       UPGRADE, upgradeFlowFactory,
       STATE, stateFlowFactory,
       PLATFORM_ENTITLE, platformEntitleFlowFactory,
-      PLATFORM_UPGRADE, platformUpgradeFlowFactory);
+      PLATFORM_UPGRADE, platformUpgradeFlowFactory,
+      PLATFORM_REVOKE, platformRevokeFlowFactory);
   }
 
   /**

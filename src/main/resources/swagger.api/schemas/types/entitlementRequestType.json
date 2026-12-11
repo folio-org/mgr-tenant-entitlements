@@ -4,5 +4,5 @@
   "title": "Entitlement Request Type Schema",
   "description": "A entitlement request type",
   "type": "string",
-  "enum": [ "entitle", "revoke", "upgrade", "state", "platform_entitle", "platform_upgrade" ]
+  "enum": [ "entitle", "revoke", "upgrade", "state", "platform_entitle", "platform_upgrade", "platform_revoke"]
 }

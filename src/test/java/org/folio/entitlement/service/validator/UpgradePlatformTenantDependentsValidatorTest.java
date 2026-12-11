@@ -8,10 +8,11 @@ import static org.folio.entitlement.service.flow.PlatformTestValues.platformCont
 import static org.folio.entitlement.service.flow.PlatformTestValues.platformRequest;
 import static org.folio.entitlement.support.TestConstants.OKAPI_TOKEN;
 import static org.folio.entitlement.support.TestConstants.TENANT_ID;
-import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.folio.entitlement.domain.entity.ApplicationDependencyEntity;
 import org.folio.entitlement.exception.RequestValidationException;
@@ -25,16 +26,16 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 @UnitTest
 @ExtendWith(MockitoExtension.class)
-class PlatformTenantDependentsValidatorTest {
+class UpgradePlatformTenantDependentsValidatorTest {
 
   private static final UUID OTHER_TENANT_ID = UUID.fromString("0fa1b2c3-1111-4222-8333-444455556666");
 
-  @InjectMocks private PlatformTenantDependentsValidator validator;
+  @InjectMocks private UpgradePlatformTenantDependentsValidator validator;
   @Mock private ApplicationDependencyRepository dependencyRepository;
 
   @Test
   void execute_positive_upgradeSatisfiesEveryDependent() {
-    when(dependencyRepository.findByParentNameIn(List.of("platform-app"))).thenReturn(List.of(
+    when(dependencyRepository.findRequiredByParentNameIn(Set.of("platform-app"))).thenReturn(List.of(
       dependent(TENANT_ID, "folio-app3-3.0.0", "^1.0.0"),
       dependent(OTHER_TENANT_ID, "folio-app4-4.0.0", ">=1.0.0")));
     var context = platformContext(platformRequest(PLATFORM_UPGRADE, OKAPI_TOKEN, "platform-app-1.5.0"));
@@ -44,7 +45,7 @@ class PlatformTenantDependentsValidatorTest {
 
   @Test
   void execute_positive_upgradeWithoutDependents() {
-    when(dependencyRepository.findByParentNameIn(List.of("platform-app"))).thenReturn(List.of());
+    when(dependencyRepository.findRequiredByParentNameIn(Set.of("platform-app"))).thenReturn(List.of());
     var context = platformContext(platformRequest(PLATFORM_UPGRADE, OKAPI_TOKEN, "platform-app-2.0.0"));
 
     assertThatCode(() -> validator.execute(context)).doesNotThrowAnyException();
@@ -52,7 +53,7 @@ class PlatformTenantDependentsValidatorTest {
 
   @Test
   void execute_negative_oneTenantDependentIsNotSatisfiedRejectsWholeUpgrade() {
-    when(dependencyRepository.findByParentNameIn(List.of("platform-app"))).thenReturn(List.of(
+    when(dependencyRepository.findRequiredByParentNameIn(Set.of("platform-app"))).thenReturn(List.of(
       dependent(TENANT_ID, "folio-app3-3.0.0", "^1.0.0"),
       dependent(OTHER_TENANT_ID, "folio-app4-4.0.0", "^2.0.0")));
     var context = platformContext(platformRequest(PLATFORM_UPGRADE, OKAPI_TOKEN, "platform-app-2.0.0"));
@@ -70,7 +71,7 @@ class PlatformTenantDependentsValidatorTest {
 
   @Test
   void execute_negative_dependentOfOneOfSeveralUpgradedApplicationsRejectsWholeUpgrade() {
-    when(dependencyRepository.findByParentNameIn(anyList())).thenReturn(List.of(
+    when(dependencyRepository.findRequiredByParentNameIn(anyCollection())).thenReturn(List.of(
       dependent(TENANT_ID, "folio-app3-3.0.0", "^1.0.0"),
       dependent(OTHER_TENANT_ID, "folio-app4-4.0.0", "^1.0.0", "other-platform")));
     var context = platformContext(
@@ -85,9 +86,8 @@ class PlatformTenantDependentsValidatorTest {
 
   @Test
   void execute_positive_optionalDependentIsNotChecked() {
-    var optional = dependent(TENANT_ID, "folio-app3-3.0.0", "^1.0.0");
-    optional.setOptional(true);
-    when(dependencyRepository.findByParentNameIn(List.of("platform-app"))).thenReturn(List.of(optional));
+    // The DB query excludes optional rows; no results means no required dependents are violated
+    when(dependencyRepository.findRequiredByParentNameIn(Set.of("platform-app"))).thenReturn(List.of());
     var context = platformContext(platformRequest(PLATFORM_UPGRADE, OKAPI_TOKEN, "platform-app-2.0.0"));
 
     assertThatCode(() -> validator.execute(context)).doesNotThrowAnyException();
