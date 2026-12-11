@@ -1,0 +1,32 @@
+{
+  "request": {
+    "method": "GET",
+    "urlPath": "/applications/app-ordering-catalog-1.0.0/discovery",
+    "queryParameters": {
+      "limit": {
+        "equalTo": "100"
+      }
+    },
+    "headers": {
+      "x-okapi-token": {
+        "matches": ".+"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "discovery": [
+        {"id": "mod-ordering-catalog-1.0.0", "name": "mod-ordering-catalog", "version": "1.0.0", "location": "{{request.baseUrl}}/mod-ordering-catalog"},
+        {"id": "mod-ordering-locations-1.0.0", "name": "mod-ordering-locations", "version": "1.0.0", "location": "{{request.baseUrl}}/mod-ordering-locations"}
+      ],
+      "totalRecords": 2
+    },
+    "transformers": [
+      "response-template"
+    ]
+  }
+}

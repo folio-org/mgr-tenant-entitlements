@@ -8,7 +8,9 @@ import static org.folio.entitlement.domain.dto.EntitlementType.REVOKE;
 import static org.folio.entitlement.support.TestConstants.APPLICATION_ID;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
+import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Stream;
 import org.folio.common.domain.model.ApplicationDescriptor;
 import org.folio.common.domain.model.InterfaceDescriptor;
@@ -53,6 +55,203 @@ class ModuleInstallationGraphTest {
     var moduleInstallationGraph = new ModuleInstallationGraph(applicationDescriptor, REVOKE);
     var result = moduleInstallationGraph.getInstallationSequence();
     assertThat(result).isEqualTo(List.of(List.of("m2"), List.of("m1")));
+  }
+
+  @Test
+  void getInstallationSequence_sameApplicationProvider_providerOrderedFirst() {
+    var modules = List.of(
+      hintModule("m-consumer", List.of(), List.of(), List.of("x")),
+      hintModule("m-provider", List.of("x"), List.of(), List.of()));
+
+    var sequence = hintedSequence(modules, ENTITLE, Set.of("m-consumer", "m-provider"));
+
+    assertThat(sequence).isEqualTo(List.of(List.of("m-provider"), List.of("m-consumer")));
+  }
+
+  @Test
+  void getInstallationSequence_providerUnchanged_noEdge() {
+    var modules = List.of(
+      hintModule("m-consumer", List.of(), List.of(), List.of("x")),
+      hintModule("m-provider", List.of("x"), List.of(), List.of()));
+
+    var sequence = hintedSequence(modules, ENTITLE, Set.of("m-consumer"));
+
+    assertThat(sequence).isEqualTo(List.of(List.of("m-consumer", "m-provider")));
+  }
+
+  @Test
+  void getInstallationSequence_consumerUnchanged_noEdge() {
+    var modules = List.of(
+      hintModule("m-consumer", List.of(), List.of(), List.of("x")),
+      hintModule("m-provider", List.of("x"), List.of(), List.of()));
+
+    var sequence = hintedSequence(modules, ENTITLE, Set.of("m-provider"));
+
+    assertThat(sequence).isEqualTo(List.of(List.of("m-consumer", "m-provider")));
+  }
+
+  @Test
+  void getInstallationSequence_incompatibleProviderVersion_noEdge() {
+    var provider = new ModuleDescriptor().id("m-provider").provides(List.of(new InterfaceDescriptor("x", "2.0")));
+    var modules = List.of(hintModule("m-consumer", List.of(), List.of(), List.of("x")), provider);
+
+    var sequence = hintedSequence(modules, ENTITLE, Set.of("m-consumer", "m-provider"));
+
+    assertThat(sequence).isEqualTo(List.of(List.of("m-consumer", "m-provider")));
+  }
+
+  @Test
+  void getInstallationSequence_absentProvider_noEdge() {
+    var modules = List.of(hintModule("m-consumer", List.of(), List.of(), List.of("unknown")));
+
+    var sequence = hintedSequence(modules, ENTITLE, Set.of("m-consumer"));
+
+    assertThat(sequence).isEqualTo(List.of(List.of("m-consumer")));
+  }
+
+  @Test
+  void getInstallationSequence_conflictWithDirectRequires_hintDroppedAndReported() {
+    var modules = List.of(
+      hintModule("m-consumer", List.of("y"), List.of(), List.of("x")),
+      hintModule("m-provider", List.of("x"), List.of("y"), List.of()));
+    var graph = new ModuleInstallationGraph(modules, ENTITLE, Set.of("m-consumer", "m-provider"));
+
+    assertThat(graph.getInstallationSequence()).isEqualTo(List.of(List.of("m-consumer"), List.of("m-provider")));
+    assertThat(graph.getHintReport().dropped()).extracting(d -> d.edge().providerId()).containsExactly("m-provider");
+  }
+
+  @Test
+  void getInstallationSequence_conflictWithIndirectRequires_hintDropped() {
+    var modules = List.of(
+      hintModule("m-consumer", List.of("y"), List.of(), List.of("x")),
+      hintModule("m-middle", List.of("z"), List.of("y"), List.of()),
+      hintModule("m-provider", List.of("x"), List.of("z"), List.of()));
+
+    var sequence = hintedSequence(modules, ENTITLE, Set.of("m-consumer", "m-provider", "m-middle"));
+
+    assertThat(sequence).isEqualTo(List.of(List.of("m-consumer"), List.of("m-middle"), List.of("m-provider")));
+  }
+
+  @Test
+  void getInstallationSequence_mutualHints_oneDroppedInStableOrder() {
+    var modules = List.of(
+      hintModule("m1", List.of("a"), List.of(), List.of("b")),
+      hintModule("m2", List.of("b"), List.of(), List.of("a")));
+
+    var graph = new ModuleInstallationGraph(modules, ENTITLE, Set.of("m1", "m2"));
+
+    assertThat(graph.getInstallationSequence()).isEqualTo(List.of(List.of("m2"), List.of("m1")));
+    assertThat(graph.getHintReport().dropped()).hasSize(1);
+  }
+
+  @Test
+  void getInstallationSequence_threeWayCycle_exactlyOneDropped() {
+    var modules = List.of(
+      hintModule("ma", List.of("a"), List.of(), List.of("b")),
+      hintModule("mb", List.of("b"), List.of(), List.of("c")),
+      hintModule("mc", List.of("c"), List.of(), List.of("a")));
+
+    var sequence = hintedSequence(modules, ENTITLE, Set.of("ma", "mb", "mc"));
+
+    assertThat(sequence).isEqualTo(List.of(List.of("mc"), List.of("mb"), List.of("ma")));
+  }
+
+  @Test
+  void getInstallationSequence_chain_providerChainOrdered() {
+    var modules = List.of(
+      hintModule("m-consumer", List.of(), List.of(), List.of("p1")),
+      hintModule("m-middle", List.of("p1"), List.of(), List.of("p2")),
+      hintModule("m-last", List.of("p2"), List.of(), List.of()));
+
+    var sequence = hintedSequence(modules, ENTITLE, Set.of("m-consumer", "m-middle", "m-last"));
+
+    assertThat(sequence).isEqualTo(List.of(List.of("m-last"), List.of("m-middle"), List.of("m-consumer")));
+  }
+
+  @Test
+  void getInstallationSequence_revoke_hintedOrderReversed() {
+    var modules = List.of(
+      hintModule("m-consumer", List.of(), List.of(), List.of("x")),
+      hintModule("m-provider", List.of("x"), List.of(), List.of()));
+
+    var sequence = hintedSequence(modules, REVOKE, Set.of("m-consumer", "m-provider"));
+
+    assertThat(sequence).isEqualTo(List.of(List.of("m-consumer"), List.of("m-provider")));
+  }
+
+  @Test
+  void getInstallationSequence_preexistingHardCycle_orderUnchanged() {
+    var modules = List.of(
+      hintModule("m1", List.of("m1-int"), List.of("m2-int"), List.of()),
+      hintModule("m2", List.of("m2-int"), List.of("m1-int"), List.of()));
+
+    var withHints = hintedSequence(modules, ENTITLE, Set.of("m1", "m2"));
+    var withoutHints = new ModuleInstallationGraph(modules, ENTITLE).getInstallationSequence();
+
+    assertThat(withHints).isEqualTo(withoutHints).isEqualTo(List.of(List.of("m1", "m2")));
+  }
+
+  @Test
+  void getInstallationSequence_uiModuleOptional_orderedAfterBackendProvider() {
+    var modules = List.of(
+      hintModule("folio_consumer", List.of(), List.of(), List.of("x")),
+      hintModule("m-provider", List.of("x"), List.of(), List.of()));
+
+    var sequence = hintedSequence(modules, ENTITLE, Set.of("folio_consumer", "m-provider"));
+
+    assertThat(sequence).isEqualTo(List.of(List.of("m-provider"), List.of("folio_consumer")));
+  }
+
+  @Test
+  void getInstallationSequence_nullChangedSet_sameAsBaseline() {
+    var modules = List.of(
+      hintModule("m-consumer", List.of(), List.of(), List.of("x")),
+      hintModule("m-provider", List.of("x"), List.of(), List.of()));
+
+    var graph = new ModuleInstallationGraph(modules, ENTITLE, null);
+
+    assertThat(graph.getInstallationSequence()).isEqualTo(List.of(List.of("m-consumer", "m-provider")));
+    assertThat(graph.getHintReport().accepted()).isEmpty();
+  }
+
+  @Test
+  void getInstallationSequence_unevaluableOptionalReference_skippedAndOtherHintsApply() {
+    var consumer = hintModule("m-consumer", List.of(), List.of(), List.of())
+      .optional(Arrays.asList(null, InterfaceReference.of("x", "1.0")));
+    var modules = List.of(consumer, hintModule("m-provider", List.of("x"), List.of(), List.of()));
+    var graph = new ModuleInstallationGraph(modules, ENTITLE, Set.of("m-consumer", "m-provider"));
+
+    assertThat(graph.getInstallationSequence()).isEqualTo(List.of(List.of("m-provider"), List.of("m-consumer")));
+    assertThat(graph.getHintReport().skipped()).isEqualTo(1);
+  }
+
+  @Test
+  void getInstallationSequence_multipleProviders_consumerAfterAllProviders() {
+    var modules = List.of(
+      hintModule("m-consumer", List.of(), List.of(), List.of("x")),
+      hintModule("m-provider-a", List.of("x"), List.of(), List.of()),
+      hintModule("m-provider-b", List.of("x"), List.of(), List.of()));
+
+    var sequence = hintedSequence(modules, ENTITLE, Set.of("m-consumer", "m-provider-a", "m-provider-b"));
+
+    assertThat(sequence).isEqualTo(List.of(List.of("m-provider-a", "m-provider-b"), List.of("m-consumer")));
+  }
+
+  @Test
+  void getInstallationSequence_hardCycleMemberHintedToOutsideProvider_cycleWaitsForProvider() {
+    var modules = List.of(
+      hintModule("m1", List.of("a"), List.of("b"), List.of("x")),
+      hintModule("m2", List.of("b"), List.of("a"), List.of()),
+      hintModule("m3", List.of("x"), List.of(), List.of()));
+
+    var sequence = hintedSequence(modules, ENTITLE, Set.of("m1", "m2", "m3"));
+
+    assertThat(sequence).isEqualTo(List.of(List.of("m3"), List.of("m1", "m2")));
+  }
+
+  private static List<List<String>> hintedSequence(List<ModuleDescriptor> modules, EntitlementType type,
+    Set<String> changedModuleIds) {
+    return new ModuleInstallationGraph(modules, type, changedModuleIds).getInstallationSequence();
   }
 
   private static Stream<Arguments> applicationDescriptorDataProvider() {
@@ -267,5 +466,14 @@ class ModuleInstallationGraphTest {
       .id(id)
       .provides(mapItems(provides, name -> new InterfaceDescriptor(name, "1.0")))
       .requires(mapItems(requires, name -> InterfaceReference.of(name, "1.0")));
+  }
+
+  private static ModuleDescriptor hintModule(String id, List<String> provides, List<String> requires,
+    List<String> optional) {
+    return new ModuleDescriptor()
+      .id(id)
+      .provides(mapItems(provides, name -> new InterfaceDescriptor(name, "1.0")))
+      .requires(mapItems(requires, name -> InterfaceReference.of(name, "1.0")))
+      .optional(mapItems(optional, name -> InterfaceReference.of(name, "1.0")));
   }
 }

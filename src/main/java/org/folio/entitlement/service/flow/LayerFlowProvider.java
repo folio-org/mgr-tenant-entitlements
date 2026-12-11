@@ -28,6 +28,10 @@ import org.folio.entitlement.domain.model.CommonStageContext;
 import org.folio.entitlement.domain.model.EntitlementRequest;
 import org.folio.entitlement.domain.model.Sequence;
 import org.folio.entitlement.service.ApplicationInstallationGraph;
+import org.folio.entitlement.service.ordering.ChangedModules;
+import org.folio.entitlement.service.ordering.HintedOrdering;
+import org.folio.entitlement.service.ordering.OptionalHintsProperties;
+import org.folio.entitlement.service.ordering.OptionalHintsSelector;
 import org.folio.flow.api.Flow;
 import org.folio.flow.api.Stage;
 import org.folio.flow.api.StageContext;
@@ -37,9 +41,11 @@ import org.springframework.stereotype.Component;
 public class LayerFlowProvider {
 
   private final Map<EntitlementType, ApplicationFlowFactory> applicationFlowFactories;
+  private final OptionalHintsProperties hintsProperties;
 
-  public LayerFlowProvider(List<ApplicationFlowFactory> flowFactories) {
+  public LayerFlowProvider(List<ApplicationFlowFactory> flowFactories, OptionalHintsProperties hintsProperties) {
     this.applicationFlowFactories = toUnmodifiableMap(flowFactories, ApplicationFlowFactory::getEntitlementType);
+    this.hintsProperties = hintsProperties;
   }
 
   public List<Stage<? extends StageContext>> prepareLayeredFlowsReversed(CommonStageContext stageContext,
@@ -63,27 +69,36 @@ public class LayerFlowProvider {
    */
   private List<Stage<? extends StageContext>> prepareLayeredFlows(CommonStageContext stageContext,
     List<ApplicationEntitlement> appEntitlements, boolean reversedLayerOrder) {
-    var descriptors = mapItems(appEntitlements, ApplicationEntitlement::descriptor);
-
-    var layers = getApplicationDescriptorsLayers(descriptors, reversedLayerOrder);
+    var layers = getApplicationLayers(stageContext, appEntitlements, reversedLayerOrder);
 
     var lfb = new LayeredFlowsBuilder(stageContext, appEntitlements, applicationFlowFactories);
     return lfb.build(layers);
   }
 
   /**
-   * Organizes application descriptors into layers based on their dependencies.
+   * Organizes application entitlements into layers based on their dependencies and, when enabled, on the optional
+   * interfaces of changed modules.
    *
-   * @param list     - list of application descriptors
-   * @param reversed - flag to indicate if the layer order should be reversed
+   * @param stageContext - stage context with the previously entitled application descriptors
+   * @param entitlements - application entitlements of one request
+   * @param reversed     - flag to indicate if the layer order should be reversed
    * @return list of sets, where each set contains application ids in a layer
    */
-  private List<Set<String>> getApplicationDescriptorsLayers(List<ApplicationDescriptor> list, boolean reversed) {
-    var applicationGraph = new ApplicationInstallationGraph(list);
+  List<Set<String>> getApplicationLayers(CommonStageContext stageContext, List<ApplicationEntitlement> entitlements,
+    boolean reversed) {
+    var descriptors = mapItems(entitlements, ApplicationEntitlement::descriptor);
+    var entitledByName = toHashMap(stageContext.getEntitledApplicationDescriptors(),
+      ApplicationDescriptor::getName, identity());
+    var changedModuleIds = ChangedModules.byApplication(entitlements, entitledByName);
+    var scope = "applications " + mapItems(descriptors, ApplicationDescriptor::getId);
 
-    var result = applicationGraph.getInstallationSequence();
-
-    return !reversed ? result : reverseList(result);
+    var layers = OptionalHintsSelector.select(hintsProperties.getMode(), scope, "layer",
+      () -> new ApplicationInstallationGraph(descriptors).getInstallationSequence(),
+      () -> {
+        var graph = new ApplicationInstallationGraph(descriptors, changedModuleIds);
+        return new HintedOrdering<>(graph.getInstallationSequence(), graph.getHintReport());
+      });
+    return reversed ? reverseList(layers) : layers;
   }
 
   private static final class LayeredFlowsBuilder {
