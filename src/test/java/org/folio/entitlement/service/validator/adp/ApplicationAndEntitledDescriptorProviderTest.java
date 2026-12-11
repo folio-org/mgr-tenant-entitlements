@@ -155,6 +155,7 @@ class ApplicationAndEntitledDescriptorProviderTest {
     assertThat(second).containsExactly(requestDescriptor);
     assertThat(context.getAppAndEntitledProviderLoadedAppDescriptors()).isEmpty();
     verify(entitlementService, times(1)).findByTenantId(TENANT_ID);
+    verify(platformEntitlementRepository, times(1)).findAll();
     verifyNoInteractions(applicationManagerService);
   }
 

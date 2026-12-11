@@ -15,6 +15,7 @@ import static org.folio.entitlement.support.TestConstants.TENANT_NAME;
 import static org.folio.entitlement.support.TestValues.appStageContext;
 import static org.folio.entitlement.support.TestValues.applicationDependency;
 import static org.folio.entitlement.support.TestValues.flowParameters;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -139,6 +140,7 @@ class EntitleRequestDependencyValidatorTest {
     var expectedEntitlements = List.of(flow("app-foo-1.2.0", EntitlementType.ENTITLE, FAILED),
       flow("app-foo-1.2.0", EntitlementType.REVOKE, FINISHED));
     when(applicationFlowService.findLastFlowsByNames(dependencyNames, TENANT_ID)).thenReturn(expectedEntitlements);
+    when(platformEntitlementRepository.findAllById(anyList())).thenReturn(List.of());
 
     var request = EntitlementRequest.builder().type(ENTITLE).tenantId(TENANT_ID).build();
     var flowParameters = flowParameters(request, applicationDescriptor());
@@ -148,6 +150,8 @@ class EntitleRequestDependencyValidatorTest {
       .isInstanceOf(IllegalStateException.class)
       .hasMessage("The following application dependencies must be installed first or be in progress: "
         + "app-bar 2.3.9, app-baz 4.2.1, app-foo 1.2.0");
+
+    verify(platformEntitlementRepository).findAllById(anyList());
   }
 
   @Test
