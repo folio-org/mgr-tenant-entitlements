@@ -2,6 +2,7 @@ package org.folio.entitlement.it;
 
 import static org.folio.entitlement.domain.dto.EntitlementRequestType.ENTITLE;
 import static org.folio.entitlement.domain.dto.EntitlementRequestType.STATE;
+import static org.folio.entitlement.domain.dto.EntitlementRequestType.UPGRADE;
 import static org.folio.entitlement.support.TestConstants.TENANT_ID;
 import static org.folio.entitlement.support.TestValues.entitlement;
 import static org.folio.entitlement.support.TestValues.entitlementRequest;
@@ -128,8 +129,7 @@ class EntitlementValidationEventDependencyIT {
       validate(MATCHED_APP_ID, type).andExpect(status().isNoContent());
     }
 
-    @ParameterizedTest
-    @EnumSource(value = EntitlementRequestType.class, names = {"ENTITLE", "UPGRADE"})
+    @Test
     @WireMockStub(scripts = {
       "/wiremock/mgr-tenants/test/get.json",
       "/wiremock/mgr-applications/event-dependency/get-by-ids-entitled-producer.json",
@@ -138,11 +138,32 @@ class EntitlementValidationEventDependencyIT {
       "/wiremock/folio-module1/install.json",
       "/wiremock/mgr-applications/event-dependency/get-by-ids-app2-consumer-and-entitled-producer.json"
     })
-    void validate_positive_eventProducedByEntitledApplicationOutsideDependencyChain(EntitlementRequestType type)
-      throws Exception {
+    void validate_positive_upgradeEventProducedByEntitledApplicationOutsideDependencyChain() throws Exception {
       entitleProducerApplication();
 
-      validate(CONSUMER_OF_ENTITLED_EVENT_APP_ID, type).andExpect(status().isNoContent());
+      validate(CONSUMER_OF_ENTITLED_EVENT_APP_ID, UPGRADE).andExpect(status().isNoContent());
+    }
+
+    /**
+     * ENTITLE looks for producers only among the requested applications and their dependencies, the same scope
+     * interface integrity uses for ENTITLE. A producer that is already entitled outside that chain does not count.
+     */
+    @Test
+    @WireMockStub(scripts = {
+      "/wiremock/mgr-tenants/test/get.json",
+      "/wiremock/mgr-applications/event-dependency/get-by-ids-entitled-producer.json",
+      "/wiremock/mgr-applications/folio-app1/get-discovery.json",
+      "/wiremock/mgr-applications/validate-any-descriptor.json",
+      "/wiremock/folio-module1/install.json",
+      "/wiremock/mgr-applications/event-dependency/get-by-ids-app2-consumer.json"
+    })
+    void validate_negative_entitleEventProducedByEntitledApplicationOutsideDependencyChainFails() throws Exception {
+      entitleProducerApplication();
+
+      validate(CONSUMER_OF_ENTITLED_EVENT_APP_ID, ENTITLE)
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors[0].message",
+          containsString("Consumed events without producers found: evt.entitled")));
     }
 
     @Test

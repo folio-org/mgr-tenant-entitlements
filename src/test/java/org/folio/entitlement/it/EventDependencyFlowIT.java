@@ -176,9 +176,10 @@ class EventDependencyFlowIT {
       "/wiremock/folio-module2/uninstall.json"
     })
     void upgrade_positive_eventProducedByEntitledApplication() throws Exception {
-      entitleApplications(entitlementRequest(APP_ID), QUERY_PARAMS, extendedEntitlements(entitlement(APP_ID)));
-      entitleApplications(entitlementRequest(CONSUMER_APP_ID), QUERY_PARAMS,
-        extendedEntitlements(entitlement(CONSUMER_APP_ID)));
+      // ENTITLE only sees producers among the requested applications and their dependencies, so the producer and
+      // the consumer are entitled in one request; a consumer entitled alone would fail strict validation
+      entitleApplications(entitlementRequest(TENANT_ID, APP_ID, CONSUMER_APP_ID), QUERY_PARAMS,
+        extendedEntitlements(entitlement(APP_ID), entitlement(CONSUMER_APP_ID)));
 
       var result = upgradeApplications(entitlementRequest(CONSUMER_APP_V2_1_ID), QUERY_PARAMS,
         extendedEntitlements(entitlement(CONSUMER_APP_V2_1_ID)));
