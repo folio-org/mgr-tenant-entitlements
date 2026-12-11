@@ -31,13 +31,16 @@
 * Allow entitlement of modules that provide no interfaces without discovery information ([MGRENTITLE-210](https://folio-org.atlassian.net/browse/MGRENTITLE-210))
 * Adjust /entitlements/{tenant}/applications by caches ([MGRENTITLE-87](https://folio-org.atlassian.net/browse/MGRENTITLE-87))
 * Add event dependency validation to the entitle, upgrade and desired-state flows: warn when an event consumed by the
-  requested applications has no producer among the requested or entitled applications (desired state: requested only).
+  requested applications has no producer in the validated scope (entitle: requested applications and their
+  dependencies, matching interface integrity; upgrade: plus tenant- and platform-entitled applications; desired state:
+  requested and platform-entitled applications).
   Optional consumed events only warn. A non-optional one fails the request when `STRICT_EVENT_VALIDATION` is `true`
   (default `false`) ([MGRENTITLE-215](https://folio-org.atlassian.net/browse/MGRENTITLE-215))
 * Publish module descriptor to Module Descriptor Registry [MGRENTITLE-221](https://folio-org.atlassian.net/browse/MGRENTITLE-221)
 * Entitle and upgrade platform applications through a deployment-scoped endpoint ([MGRENTITLE-213](https://folio-org.atlassian.net/browse/MGRENTITLE-213))
 * Support asynchronous tenant APIs in MTE ([MGRENTITLE-224](https://folio-org.atlassian.net/browse/MGRENTITLE-224))
 * Remove references to usage regular keyword using tenant keyword for applications scope (EUREKA-938)
+* Include platform applications automatically in tenant dependency validation ([MGRENTITLE-212](https://folio-org.atlassian.net/browse/MGRENTITLE-212))
 * Send `x-okapi-egress-use-gateway: true` on module tenant API calls ([MGRENTITLE-229](https://folio-org.atlassian.net/browse/MGRENTITLE-229))
 * Handle brief connectivity interruptions during Postgres reboots (EUREKA-935)
 ---

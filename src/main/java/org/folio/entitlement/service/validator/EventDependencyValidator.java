@@ -31,8 +31,10 @@ import org.springframework.core.annotation.Order;
  *
  * <p>Produced events are looked up in:
  * <ul>
- *   <li>ENTITLE and UPGRADE: the applications in the request and the tenant's already entitled applications;</li>
- *   <li>STATE: the applications in the request only.</li>
+ *   <li>ENTITLE: the requested applications and their dependencies;</li>
+ *   <li>UPGRADE: the requested applications, the tenant's entitled applications and the platform-entitled
+ *   applications;</li>
+ *   <li>STATE: the applications in the request and the platform-entitled applications.</li>
  * </ul>
  *
  * <p>When a consumed event has no producer:
