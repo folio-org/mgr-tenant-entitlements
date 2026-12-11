@@ -39,6 +39,7 @@ The mode is read when a flow is created. A flow that started before a mode chang
   An unchanged consumer is not migrated, so ordering it would only delay other work.
 - Across applications, the provider's application must be in the same request.
 - Declared `requires` and declared application `dependencies` always win. A hint that would close a cycle, directly or through other edges, is dropped. Candidates are processed in a stable order (consumer id, then provider id), so the same input always drops the same hint.
+- Transitive dependencies are honored. A hint is redundant, and is neither added nor logged, when the consumer already reaches the provider through a chain of declared dependencies or previously accepted hints. For example, if `app-reports` depends on `app-catalog`, which depends on `app-core`, an optional hint from `app-reports` to `app-core` changes nothing and the order is unchanged.
 - On REVOKE the hinted order is reversed, so a consumer is revoked before its provider.
 - A desired-state request never orders a revoke against an entitle or upgrade of the same request.
 - Hints apply to backend and UI modules. The deprecated-module revoke graph is not hinted.
@@ -75,11 +76,16 @@ The module example of case 1 below, in each mode:
 
 In `SHADOW`, case 1 logs one INFO line (scope is the application, entitlement type and module type):
 
-`[optional-hints][shadow] scope=app-library-1.0.0 ENTITLE MODULE levels 3->3, changed 1: mod-search 0->1`
+`[optional-hints][shadow] scope=app-library-1.0.0 entitle MODULE baseline 3 levels, hinted 3 levels; 1 moved: mod-search from level 0 to level 1`
+
+How to read it:
+- `baseline 3 levels, hinted 3 levels`: number of levels (modules) or layers (applications) in the ordering without hints and with hints. Level 0 runs first.
+- `1 moved`: number of modules or applications that are in a different level or layer in the hinted ordering.
+- `mod-search from level 0 to level 1`: for each moved id, its level in the baseline and its level in the hinted ordering. An id that is in only one ordering shows `absent` for the missing side.
 
 In `ON`, case 3 logs one WARN per graph build:
 
-`[optional-hints] scope=app-library-1.0.0 ENTITLE MODULE mode=ON dropped 1 hint edge(s) that would create a cycle: mod-search -> mod-locations ([locations])`
+`[optional-hints] scope=app-library-1.0.0 entitle MODULE mode=ON dropped 1 hint edge(s) that would create a cycle: mod-search -> mod-locations ([locations])`
 
 ### Module ordering within an application
 
@@ -263,6 +269,28 @@ flowchart TB
   reports -.->|"hint: mod-reports optional ledger 1.0"| finance
 ```
 
+**10. Transitive dependency makes a hint redundant (ENTITLE).** app-reports-1.0.0 depends on app-library-1.0.0, which depends on app-catalog-1.0.0, which depends on app-core-1.0.0. mod-reports declares `optional config 1.0`, provided by mod-config in app-core. That hint would order app-reports after app-core, but the chain already does, so it is redundant: it is not added and not logged, and the layers equal OFF.
+
+```mermaid
+flowchart TB
+  subgraph L0["Layer 0: runs first"]
+    core["app-core-1.0.0<br/>mod-config"]
+  end
+  subgraph L1["Layer 1"]
+    catalog["app-catalog-1.0.0<br/>mod-catalog"]
+  end
+  subgraph L2["Layer 2"]
+    library["app-library-1.0.0<br/>mod-loans"]
+  end
+  subgraph L3["Layer 3: runs last"]
+    reports["app-reports-1.0.0<br/>mod-reports"]
+  end
+  core -->|"application dependency"| catalog
+  catalog -->|"application dependency"| library
+  library -->|"application dependency"| reports
+  core -.->|"redundant hint: mod-reports optional config 1.0"| reports
+```
+
 ## Error behavior
 
 - An error while evaluating one optional reference is logged at ERROR. That reference is skipped and the remaining hints still apply. Any other error in the ordering or the flow fails the entitlement as before.
@@ -279,6 +307,6 @@ flowchart TB
 
 Rollout: keep `OFF` in the release. Run `SHADOW` in lower environments and then in production for a release cycle, review the logged differences, then set `ON` per environment. Remove the flag one release after stable behaviour.
 
-SHADOW review: before `ON` is set, run `SHADOW` during an entitle or upgrade of a full platform release in a lower environment. Each `[optional-hints][shadow]` INFO line lists the number of levels (modules) or layers (applications) before and after and every id whose level changed. Review each changed ordering and each dropped hint. The review fails only if hints change an outcome decided by hard edges, if the shadow computation fails, or if hints invert the core-first order of applications. There is no numeric duration threshold.
+SHADOW review: before `ON` is set, run `SHADOW` during an entitle or upgrade of a full platform release in a lower environment. Each `[optional-hints][shadow]` INFO line gives the number of levels (modules) or layers (applications) in the baseline and in the hinted ordering, and for every moved id its level or layer before and after the hints (see the reading guide in the examples). Review each changed ordering and each dropped hint. The review fails only if hints change an outcome decided by hard edges, if the shadow computation fails, or if hints invert the core-first order of applications. There is no numeric duration threshold.
 
 Logging: one aggregated WARN per graph build lists the dropped hint edges (consumer -> provider and the optional interfaces that produced them), capped at 50 entries. Accepted and dropped edges are logged per edge at DEBUG.

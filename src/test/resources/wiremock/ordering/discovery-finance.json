@@ -1,7 +1,7 @@
 {
   "request": {
     "method": "GET",
-    "urlPath": "/applications/ordering-single-1.0.0/discovery",
+    "urlPath": "/applications/app-ordering-finance-1.0.0/discovery",
     "queryParameters": {
       "limit": {
         "equalTo": "100"
@@ -19,7 +19,10 @@
       "Content-Type": "application/json"
     },
     "jsonBody": {
-      "discovery": [{"id": "ordering-consumer-1.0.0", "name": "ordering-consumer", "version": "1.0.0", "location": "{{request.baseUrl}}/ordering-consumer"}, {"id": "ordering-provider-1.0.0", "name": "ordering-provider", "version": "1.0.0", "location": "{{request.baseUrl}}/ordering-provider"}],
+      "discovery": [
+        {"id": "mod-ordering-ledger-1.0.0", "name": "mod-ordering-ledger", "version": "1.0.0", "location": "{{request.baseUrl}}/mod-ordering-ledger"},
+        {"id": "mod-ordering-invoices-1.0.0", "name": "mod-ordering-invoices", "version": "1.0.0", "location": "{{request.baseUrl}}/mod-ordering-invoices"}
+      ],
       "totalRecords": 2
     },
     "transformers": [

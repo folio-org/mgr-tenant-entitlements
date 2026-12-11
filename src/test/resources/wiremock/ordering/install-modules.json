@@ -1,7 +1,7 @@
 {
   "request": {
     "method": "POST",
-    "url": "/ordering-provider/_/tenant",
+    "urlPathPattern": "/mod-ordering-[a-z]+/_/tenant",
     "headers": {
       "x-okapi-tenant": {
         "equalTo": "test"

@@ -54,7 +54,7 @@ public class ModuleSequenceProvider {
 
   private List<List<ModuleDescriptorHolder>> getModuleDescriptorHolders(EntitlementType type, ModulesHelper mh,
     Set<String> changedModuleIds, String scope) {
-    var moduleIdSequence = OptionalHintsSelector.select(hintsProperties.getMode(), scope,
+    var moduleIdSequence = OptionalHintsSelector.select(hintsProperties.getMode(), scope, "level",
       () -> new ModuleInstallationGraph(mh.getModuleDescriptors(), type).getInstallationSequence(),
       () -> {
         var graph = new ModuleInstallationGraph(mh.getModuleDescriptors(), type, changedModuleIds);

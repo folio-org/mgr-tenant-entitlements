@@ -1,0 +1,32 @@
+{
+  "request": {
+    "method": "GET",
+    "urlPath": "/applications/app-ordering-reports-1.0.0/discovery",
+    "queryParameters": {
+      "limit": {
+        "equalTo": "100"
+      }
+    },
+    "headers": {
+      "x-okapi-token": {
+        "matches": ".+"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "discovery": [
+        {"id": "mod-ordering-dashboards-1.0.0", "name": "mod-ordering-dashboards", "version": "1.0.0", "location": "{{request.baseUrl}}/mod-ordering-dashboards"},
+        {"id": "mod-ordering-exports-1.0.0", "name": "mod-ordering-exports", "version": "1.0.0", "location": "{{request.baseUrl}}/mod-ordering-exports"}
+      ],
+      "totalRecords": 2
+    },
+    "transformers": [
+      "response-template"
+    ]
+  }
+}

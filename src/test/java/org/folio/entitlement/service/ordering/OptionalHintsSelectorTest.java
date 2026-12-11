@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 class OptionalHintsSelectorTest {
 
   private static final String SCOPE = "test-scope";
+  private static final String UNIT = "level";
   private static final List<Set<String>> BASELINE = List.of(Set.of("a", "b"));
   private static final List<Set<String>> HINTED = List.of(Set.of("a"), Set.of("b"));
 
@@ -24,7 +25,7 @@ class OptionalHintsSelectorTest {
     var baselineCalls = new AtomicInteger();
     var hintedCalls = new AtomicInteger();
 
-    var result = OptionalHintsSelector.select(OFF, SCOPE,
+    var result = OptionalHintsSelector.select(OFF, SCOPE, UNIT,
       () -> countAndGet(baselineCalls, BASELINE),
       () -> countAndGet(hintedCalls, hinted(HINTED)));
 
@@ -37,7 +38,7 @@ class OptionalHintsSelectorTest {
   void select_shadow_returnsBaselineAndComputesHinted() {
     var hintedCalls = new AtomicInteger();
 
-    var result = OptionalHintsSelector.select(SHADOW, SCOPE,
+    var result = OptionalHintsSelector.select(SHADOW, SCOPE, UNIT,
       () -> BASELINE,
       () -> countAndGet(hintedCalls, hinted(HINTED)));
 
@@ -47,7 +48,7 @@ class OptionalHintsSelectorTest {
 
   @Test
   void select_shadowHintedThrows_returnsBaseline() {
-    var result = OptionalHintsSelector.select(SHADOW, SCOPE,
+    var result = OptionalHintsSelector.select(SHADOW, SCOPE, UNIT,
       () -> BASELINE,
       () -> {
         throw new IllegalStateException("shadow failure");
@@ -58,7 +59,7 @@ class OptionalHintsSelectorTest {
 
   @Test
   void select_shadowBaselineThrows_propagates() {
-    assertThatThrownBy(() -> OptionalHintsSelector.select(SHADOW, SCOPE,
+    assertThatThrownBy(() -> OptionalHintsSelector.select(SHADOW, SCOPE, UNIT,
       () -> {
         throw new IllegalArgumentException("baseline failure");
       },
@@ -71,7 +72,7 @@ class OptionalHintsSelectorTest {
   void select_on_returnsHintedAndDoesNotEvaluateBaseline() {
     var baselineCalls = new AtomicInteger();
 
-    var result = OptionalHintsSelector.select(ON, SCOPE,
+    var result = OptionalHintsSelector.select(ON, SCOPE, UNIT,
       () -> countAndGet(baselineCalls, BASELINE),
       () -> hinted(HINTED));
 
@@ -81,7 +82,7 @@ class OptionalHintsSelectorTest {
 
   @Test
   void select_onHintedThrows_propagates() {
-    assertThatThrownBy(() -> OptionalHintsSelector.select(ON, SCOPE,
+    assertThatThrownBy(() -> OptionalHintsSelector.select(ON, SCOPE, UNIT,
       () -> BASELINE,
       () -> {
         throw new IllegalStateException("hinted failure");

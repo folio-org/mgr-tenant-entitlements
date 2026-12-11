@@ -92,7 +92,7 @@ public class LayerFlowProvider {
     var changedModuleIds = ChangedModules.byApplication(entitlements, entitledByName);
     var scope = "applications " + mapItems(descriptors, ApplicationDescriptor::getId);
 
-    var layers = OptionalHintsSelector.select(hintsProperties.getMode(), scope,
+    var layers = OptionalHintsSelector.select(hintsProperties.getMode(), scope, "layer",
       () -> new ApplicationInstallationGraph(descriptors).getInstallationSequence(),
       () -> {
         var graph = new ApplicationInstallationGraph(descriptors, changedModuleIds);

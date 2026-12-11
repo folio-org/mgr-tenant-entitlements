@@ -29,21 +29,22 @@ public final class OptionalHintsSelector {
    *
    * @param mode     - hint mode
    * @param scope    - label of the graph build used in log messages
+   * @param unit     - name of one position of the ordering in log messages, {@code level} or {@code layer}
    * @param baseline - computes the ordering without hints
    * @param hinted   - computes the ordering with hints and the filter report
    * @param <C>      - type of one level or layer
    * @return ordering to execute
    */
-  public static <C extends Collection<String>> List<C> select(OptionalHintsMode mode, String scope,
+  public static <C extends Collection<String>> List<C> select(OptionalHintsMode mode, String scope, String unit,
     Supplier<List<C>> baseline, Supplier<HintedOrdering<C>> hinted) {
     return switch (mode) {
       case OFF -> baseline.get();
-      case SHADOW -> shadow(scope, baseline.get(), hinted);
+      case SHADOW -> shadow(scope, unit, baseline.get(), hinted);
       case ON -> on(scope, hinted);
     };
   }
 
-  private static <C extends Collection<String>> List<C> shadow(String scope, List<C> baseline,
+  private static <C extends Collection<String>> List<C> shadow(String scope, String unit, List<C> baseline,
     Supplier<HintedOrdering<C>> hinted) {
     try {
       var ordering = hinted.get();
@@ -52,7 +53,7 @@ public final class OptionalHintsSelector {
       if (diff.isEmpty()) {
         log.debug("[optional-hints][shadow] scope={} ordering is unchanged", scope);
       } else {
-        log.info("[optional-hints][shadow] scope={} {}", scope, diff.summary(MAX_LOGGED_EDGES));
+        log.info("[optional-hints][shadow] scope={} {}", scope, diff.summary(MAX_LOGGED_EDGES, unit));
       }
     } catch (RuntimeException e) {
       log.warn("[optional-hints][shadow] scope={} shadow computation failed, ignored", scope, e);

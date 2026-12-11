@@ -1,0 +1,211 @@
+{
+  "request": {
+    "method": "GET",
+    "urlPath": "/applications",
+    "headers": {
+      "x-okapi-token": {
+        "matches": ".+"
+      }
+    },
+    "queryParameters": {
+      "query": {
+        "matches": "(?=.*app-ordering-core-1.0.0)(?=.*app-ordering-catalog-1.0.0)(?=.*app-ordering-circulation-1.0.0)(?=.*app-ordering-finance-1.0.0)(?=.*app-ordering-reports-1.0.0).*"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "applicationDescriptors": [
+        {
+          "id": "app-ordering-core-1.0.0",
+          "name": "app-ordering-core",
+          "version": "1.0.0",
+          "modules": [
+            {"id": "mod-ordering-config-1.0.0", "name": "mod-ordering-config", "version": "1.0.0"}
+          ],
+          "moduleDescriptors": [
+            {
+              "id": "mod-ordering-config-1.0.0",
+              "name": "Ordering config",
+              "provides": [
+                {"id": "_tenant", "version": "2.0", "interfaceType": "system", "handlers": [{"methods": ["POST"], "pathPattern": "/_/tenant"}]},
+                {"id": "config", "version": "1.0", "handlers": [{"methods": ["GET"], "pathPattern": "/config"}]}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "app-ordering-catalog-1.0.0",
+          "name": "app-ordering-catalog",
+          "version": "1.0.0",
+          "dependencies": [
+            {"name": "app-ordering-core", "version": "^1.0.0"}
+          ],
+          "modules": [
+            {"id": "mod-ordering-catalog-1.0.0", "name": "mod-ordering-catalog", "version": "1.0.0"},
+            {"id": "mod-ordering-locations-1.0.0", "name": "mod-ordering-locations", "version": "1.0.0"}
+          ],
+          "moduleDescriptors": [
+            {
+              "id": "mod-ordering-catalog-1.0.0",
+              "name": "Ordering catalog",
+              "requires": [
+                {"id": "config", "version": "1.0"}
+              ],
+              "provides": [
+                {"id": "_tenant", "version": "2.0", "interfaceType": "system", "handlers": [{"methods": ["POST"], "pathPattern": "/_/tenant"}]},
+                {"id": "catalog", "version": "1.0", "handlers": [{"methods": ["GET"], "pathPattern": "/catalog"}]}
+              ]
+            },
+            {
+              "id": "mod-ordering-locations-1.0.0",
+              "name": "Ordering locations",
+              "requires": [
+                {"id": "config", "version": "1.0"}
+              ],
+              "provides": [
+                {"id": "_tenant", "version": "2.0", "interfaceType": "system", "handlers": [{"methods": ["POST"], "pathPattern": "/_/tenant"}]},
+                {"id": "locations", "version": "2.0", "handlers": [{"methods": ["GET"], "pathPattern": "/locations"}]}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "app-ordering-circulation-1.0.0",
+          "name": "app-ordering-circulation",
+          "version": "1.0.0",
+          "dependencies": [
+            {"name": "app-ordering-catalog", "version": "^1.0.0"}
+          ],
+          "modules": [
+            {"id": "mod-ordering-loans-1.0.0", "name": "mod-ordering-loans", "version": "1.0.0"},
+            {"id": "mod-ordering-holds-1.0.0", "name": "mod-ordering-holds", "version": "1.0.0"},
+            {"id": "mod-ordering-fines-1.0.0", "name": "mod-ordering-fines", "version": "1.0.0"},
+            {"id": "mod-ordering-notices-1.0.0", "name": "mod-ordering-notices", "version": "1.0.0"}
+          ],
+          "moduleDescriptors": [
+            {
+              "id": "mod-ordering-loans-1.0.0",
+              "name": "Ordering loans",
+              "requires": [
+                {"id": "catalog", "version": "1.0"}
+              ],
+              "provides": [
+                {"id": "_tenant", "version": "2.0", "interfaceType": "system", "handlers": [{"methods": ["POST"], "pathPattern": "/_/tenant"}]},
+                {"id": "loans", "version": "1.0", "handlers": [{"methods": ["GET"], "pathPattern": "/loans"}]}
+              ]
+            },
+            {
+              "id": "mod-ordering-holds-1.0.0",
+              "name": "Ordering holds",
+              "requires": [
+                {"id": "loans", "version": "1.0"}
+              ],
+              "provides": [
+                {"id": "_tenant", "version": "2.0", "interfaceType": "system", "handlers": [{"methods": ["POST"], "pathPattern": "/_/tenant"}]},
+                {"id": "holds", "version": "1.0", "handlers": [{"methods": ["GET"], "pathPattern": "/holds"}]}
+              ]
+            },
+            {
+              "id": "mod-ordering-fines-1.0.0",
+              "name": "Ordering fines",
+              "optional": [
+                {"id": "holds", "version": "1.0"}
+              ],
+              "provides": [
+                {"id": "_tenant", "version": "2.0", "interfaceType": "system", "handlers": [{"methods": ["POST"], "pathPattern": "/_/tenant"}]},
+                {"id": "fines", "version": "1.0", "handlers": [{"methods": ["GET"], "pathPattern": "/fines"}]}
+              ]
+            },
+            {
+              "id": "mod-ordering-notices-1.0.0",
+              "name": "Ordering notices",
+              "requires": [
+                {"id": "loans", "version": "1.0"}
+              ],
+              "optional": [
+                {"id": "fines", "version": "1.0"}
+              ],
+              "provides": [
+                {"id": "_tenant", "version": "2.0", "interfaceType": "system", "handlers": [{"methods": ["POST"], "pathPattern": "/_/tenant"}]},
+                {"id": "notices", "version": "1.0", "handlers": [{"methods": ["GET"], "pathPattern": "/notices"}]}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "app-ordering-finance-1.0.0",
+          "name": "app-ordering-finance",
+          "version": "1.0.0",
+          "modules": [
+            {"id": "mod-ordering-ledger-1.0.0", "name": "mod-ordering-ledger", "version": "1.0.0"},
+            {"id": "mod-ordering-invoices-1.0.0", "name": "mod-ordering-invoices", "version": "1.0.0"}
+          ],
+          "moduleDescriptors": [
+            {
+              "id": "mod-ordering-ledger-1.0.0",
+              "name": "Ordering ledger",
+              "optional": [
+                {"id": "invoices", "version": "1.0"}
+              ],
+              "provides": [
+                {"id": "_tenant", "version": "2.0", "interfaceType": "system", "handlers": [{"methods": ["POST"], "pathPattern": "/_/tenant"}]},
+                {"id": "ledger", "version": "1.0", "handlers": [{"methods": ["GET"], "pathPattern": "/ledger"}]}
+              ]
+            },
+            {
+              "id": "mod-ordering-invoices-1.0.0",
+              "name": "Ordering invoices",
+              "optional": [
+                {"id": "ledger", "version": "1.0"}
+              ],
+              "provides": [
+                {"id": "_tenant", "version": "2.0", "interfaceType": "system", "handlers": [{"methods": ["POST"], "pathPattern": "/_/tenant"}]},
+                {"id": "invoices", "version": "1.0", "handlers": [{"methods": ["GET"], "pathPattern": "/invoices"}]}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "app-ordering-reports-1.0.0",
+          "name": "app-ordering-reports",
+          "version": "1.0.0",
+          "modules": [
+            {"id": "mod-ordering-dashboards-1.0.0", "name": "mod-ordering-dashboards", "version": "1.0.0"},
+            {"id": "mod-ordering-exports-1.0.0", "name": "mod-ordering-exports", "version": "1.0.0"}
+          ],
+          "moduleDescriptors": [
+            {
+              "id": "mod-ordering-dashboards-1.0.0",
+              "name": "Ordering dashboards",
+              "optional": [
+                {"id": "loans", "version": "1.0"},
+                {"id": "locations", "version": "2.0"}
+              ],
+              "provides": [
+                {"id": "_tenant", "version": "2.0", "interfaceType": "system", "handlers": [{"methods": ["POST"], "pathPattern": "/_/tenant"}]},
+                {"id": "dashboards", "version": "1.0", "handlers": [{"methods": ["GET"], "pathPattern": "/dashboards"}]}
+              ]
+            },
+            {
+              "id": "mod-ordering-exports-1.0.0",
+              "name": "Ordering exports",
+              "optional": [
+                {"id": "ledger", "version": "1.0"}
+              ],
+              "provides": [
+                {"id": "_tenant", "version": "2.0", "interfaceType": "system", "handlers": [{"methods": ["POST"], "pathPattern": "/_/tenant"}]},
+                {"id": "exports", "version": "1.0", "handlers": [{"methods": ["GET"], "pathPattern": "/exports"}]}
+              ]
+            }
+          ]
+        }
+      ],
+      "totalRecords": 5
+    }
+  }
+}

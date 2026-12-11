@@ -91,6 +91,17 @@ class HintFilterTest {
   }
 
   @Test
+  void filter_transitiveHardChainAlreadyOrdersPair_redundantNotAccepted() {
+    var dependsOn = Map.of("c", Set.of("m"), "m", Set.of("p"));
+
+    var result = HintFilter.filter(dependsOn, List.of(edge("c", "p", "x")));
+
+    assertThat(result.accepted()).isEmpty();
+    assertThat(result.dropped()).isEmpty();
+    assertThat(result.redundant()).isEqualTo(1);
+  }
+
+  @Test
   void filter_membersOfHardCycle_dropped() {
     var dependsOn = Map.of("a", Set.of("b"), "b", Set.of("a"));
 

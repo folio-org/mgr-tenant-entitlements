@@ -51,8 +51,19 @@ class OrderingDiffTest {
     var baseline = List.of(Set.of("a"), Set.of("b"), Set.of("c"), Set.of("d"), Set.of("e"), Set.of("f"));
     var hinted = List.of(Set.of("f"), Set.of("e"), Set.of("d"), Set.of("c"), Set.of("b"), Set.of("a"));
 
-    var summary = OrderingDiff.of(baseline, hinted).summary(2);
+    var summary = OrderingDiff.of(baseline, hinted).summary(2, "level");
 
-    assertThat(summary).isEqualTo("levels 6->6, changed 6: a 0->5, b 1->4 (+4 more)");
+    assertThat(summary).isEqualTo(
+      "baseline 6 levels, hinted 6 levels; 6 moved: a from level 0 to level 5, b from level 1 to level 4 (+4 more)");
+  }
+
+  @Test
+  void summary_singleLayerAndAddedId_singularUnitAndAbsentPosition() {
+    var baseline = List.of(Set.of("a"));
+    var hinted = List.of(Set.of("a"), Set.of("b"));
+
+    var summary = OrderingDiff.of(baseline, hinted).summary(5, "layer");
+
+    assertThat(summary).isEqualTo("baseline 1 layer, hinted 2 layers; 1 moved: b from absent to layer 1");
   }
 }

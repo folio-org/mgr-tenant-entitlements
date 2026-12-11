@@ -52,22 +52,34 @@ public record OrderingDiff(int baselineDepth, int hintedDepth, List<Change> chan
   }
 
   /**
-   * Returns a one-line summary with at most {@code limit} changed ids.
+   * Returns a one-line summary with at most {@code limit} moved ids. Level 0 runs first.
    *
-   * @param limit - maximum number of changed ids to list
-   * @return summary such as {@code levels 3->5, changed 12: a 0->2, b 1->3 (+4 more)}
+   * @param limit - maximum number of moved ids to list
+   * @param unit  - name of one position in the ordering, {@code level} for modules or {@code layer} for applications
+   * @return summary such as
+   *   {@code baseline 6 levels, hinted 6 levels; 6 moved: a from level 0 to level 5 (+5 more)}
    */
-  public String summary(int limit) {
+  public String summary(int limit, String unit) {
     var listed = changes.stream()
       .limit(limit)
-      .map(change -> change.id() + " " + change.baselineLevel() + "->" + change.hintedLevel())
+      .map(change -> change.id() + " from " + describe(unit, change.baselineLevel())
+        + " to " + describe(unit, change.hintedLevel()))
       .collect(Collectors.joining(", "));
     var hidden = Math.max(0, changes.size() - limit);
-    var result = "levels " + baselineDepth + "->" + hintedDepth + ", changed " + changes.size();
+    var result = "baseline " + count(baselineDepth, unit) + ", hinted " + count(hintedDepth, unit) + "; "
+      + changes.size() + " moved";
     if (!listed.isEmpty()) {
       result += ": " + listed;
     }
     return hidden > 0 ? result + " (+" + hidden + " more)" : result;
+  }
+
+  private static String describe(String unit, int level) {
+    return level < 0 ? "absent" : unit + " " + level;
+  }
+
+  private static String count(int depth, String unit) {
+    return depth + " " + (depth == 1 ? unit : unit + "s");
   }
 
   private static Map<String, Integer> levelsById(List<? extends Collection<String>> sequence) {
