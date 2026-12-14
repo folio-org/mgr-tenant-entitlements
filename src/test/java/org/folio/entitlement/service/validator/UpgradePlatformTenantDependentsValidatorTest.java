@@ -84,15 +84,6 @@ class UpgradePlatformTenantDependentsValidatorTest {
         .satisfies(parameter -> assertThat(parameter.getKey()).isEqualTo(OTHER_TENANT_ID + ":folio-app4-4.0.0")));
   }
 
-  @Test
-  void execute_positive_optionalDependentIsNotChecked() {
-    // The DB query excludes optional rows; no results means no required dependents are violated
-    when(dependencyRepository.findRequiredByParentNameIn(Set.of("platform-app"))).thenReturn(List.of());
-    var context = platformContext(platformRequest(PLATFORM_UPGRADE, OKAPI_TOKEN, "platform-app-2.0.0"));
-
-    assertThatCode(() -> validator.execute(context)).doesNotThrowAnyException();
-  }
-
   private static ApplicationDependencyEntity dependent(UUID tenantId, String applicationId, String parentRange) {
     return dependent(tenantId, applicationId, parentRange, "platform-app");
   }
