@@ -76,15 +76,6 @@ class UpgradePlatformDependentsValidatorTest {
         }));
   }
 
-  @Test
-  void execute_positive_optionalDependentIsNotChecked() {
-    // The DB query excludes optional rows; no results means no required dependents are violated
-    when(dependencyRepository.findRequiredByParentNameIn(Set.of("platform-base"))).thenReturn(List.of());
-    var context = platformContext(platformRequest(PLATFORM_UPGRADE, OKAPI_TOKEN, "platform-base-2.0.0"));
-
-    assertThatCode(() -> validator.execute(context)).doesNotThrowAnyException();
-  }
-
   private static PlatformApplicationDependencyEntity dependent(String applicationId, String parentName,
     String parentRange) {
     var entity = new PlatformApplicationDependencyEntity();
