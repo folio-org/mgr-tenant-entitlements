@@ -87,14 +87,14 @@ public class LayerFlowProvider {
   List<Set<String>> getApplicationLayers(CommonStageContext stageContext, List<ApplicationEntitlement> entitlements,
     boolean reversed) {
     var descriptors = mapItems(entitlements, ApplicationEntitlement::descriptor);
-    var entitledByName = toHashMap(stageContext.getEntitledApplicationDescriptors(),
-      ApplicationDescriptor::getName, identity());
-    var changedModuleIds = ChangedModules.byApplication(entitlements, entitledByName);
     var scope = "applications " + mapItems(descriptors, ApplicationDescriptor::getId);
 
     var layers = OptionalHintsSelector.select(hintsProperties.getMode(), scope, "layer",
       () -> new ApplicationInstallationGraph(descriptors).getInstallationSequence(),
       () -> {
+        var entitledByName = toHashMap(stageContext.getEntitledApplicationDescriptors(),
+          ApplicationDescriptor::getName, identity());
+        var changedModuleIds = ChangedModules.byApplication(entitlements, entitledByName);
         var graph = new ApplicationInstallationGraph(descriptors, changedModuleIds);
         return new HintedOrdering<>(graph.getInstallationSequence(), graph.getHintReport());
       });

@@ -9,7 +9,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.function.Function;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
@@ -44,19 +43,19 @@ public class ModuleSequenceProvider {
   public ModulesSequence getSequence(ApplicationStageContext stageContext, ModuleType moduleType) {
     var helper = new ModulesHelper(stageContext, moduleType);
     var entitlementType = stageContext.getEntitlementType();
-    var changedModuleIds = ChangedModules.of(stageContext.getApplicationDescriptor(),
-      stageContext.getEntitledApplicationDescriptor(), entitlementType);
     var scope = stageContext.getApplicationId() + " " + entitlementType + " " + moduleType;
     return new ModulesSequence(
-      getModuleDescriptorHolders(entitlementType, helper, changedModuleIds, scope),
+      getModuleDescriptorHolders(stageContext, entitlementType, helper, scope),
       getDeprecatedModuleDescriptors(helper));
   }
 
-  private List<List<ModuleDescriptorHolder>> getModuleDescriptorHolders(EntitlementType type, ModulesHelper mh,
-    Set<String> changedModuleIds, String scope) {
+  private List<List<ModuleDescriptorHolder>> getModuleDescriptorHolders(ApplicationStageContext stageContext,
+    EntitlementType type, ModulesHelper mh, String scope) {
     var moduleIdSequence = OptionalHintsSelector.select(hintsProperties.getMode(), scope, "level",
       () -> new ModuleInstallationGraph(mh.getModuleDescriptors(), type).getInstallationSequence(),
       () -> {
+        var changedModuleIds = ChangedModules.of(stageContext.getApplicationDescriptor(),
+          stageContext.getEntitledApplicationDescriptor(), type);
         var graph = new ModuleInstallationGraph(mh.getModuleDescriptors(), type, changedModuleIds);
         return new HintedOrdering<>(graph.getInstallationSequence(), graph.getHintReport());
       });

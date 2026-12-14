@@ -14,9 +14,9 @@ import lombok.extern.log4j.Log4j2;
  *   <li>{@code OFF}: only the baseline ordering is computed;</li>
  *   <li>{@code SHADOW}: both orderings are computed, the baseline is executed, the difference is logged. A failure
  *   of the hinted computation is logged and ignored;</li>
- *   <li>{@code ON}: the hinted ordering is computed and executed. The baseline is also computed, only to log the
- *   positions that changed. A failure of the baseline in this log step is logged and ignored; a failure of the
- *   hinted computation propagates.</li>
+ *   <li>{@code ON}: the hinted ordering is computed and executed. When INFO is enabled, the baseline is also computed,
+ *   only to log the positions that changed. A failure of the baseline in this log step is logged and ignored; a
+ *   failure of the hinted computation propagates.</li>
  * </ul>
  */
 @Log4j2
@@ -62,10 +62,12 @@ public final class OptionalHintsSelector {
     Supplier<HintedOrdering<C>> hinted) {
     var ordering = hinted.get();
     logDropped(scope, OptionalHintsMode.ON, ordering.report());
-    try {
-      logMoved("on", scope, unit, baseline.get(), ordering.sequence());
-    } catch (RuntimeException e) {
-      log.warn("[optional-hints][on] scope={} move log skipped, baseline computation failed", scope, e);
+    if (log.isInfoEnabled()) {
+      try {
+        logMoved("on", scope, unit, baseline.get(), ordering.sequence());
+      } catch (RuntimeException e) {
+        log.warn("[optional-hints][on] scope={} move log skipped, baseline computation failed", scope, e);
+      }
     }
     return ordering.sequence();
   }
