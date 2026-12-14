@@ -28,7 +28,7 @@ public record OrderingDiff(int baselineDepth, int hintedDepth, List<Change> chan
     List<? extends Collection<String>> hinted) {
     var baselineLevels = levelsById(baseline);
     var hintedLevels = levelsById(hinted);
-    var ids = new TreeSet<String>(baselineLevels.keySet());
+    var ids = new TreeSet<>(baselineLevels.keySet());
     ids.addAll(hintedLevels.keySet());
 
     var changes = new ArrayList<Change>();

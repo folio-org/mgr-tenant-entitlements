@@ -1,7 +1,6 @@
 package org.folio.entitlement.it;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.InstanceOfAssertFactories.STRING;
 import static org.folio.entitlement.support.TestConstants.TENANT_ID;
 import static org.folio.entitlement.support.TestValues.entitlement;
 import static org.folio.entitlement.support.TestValues.entitlementRequest;
@@ -133,7 +132,8 @@ class OptionalDependencyOrderingIT {
      * <p>Asserts: HTTP 201; each of the eleven tenant calls is made exactly once; the hinted orders hold: config,
      * catalog, loans, holds, fines, notices (hard edges and the fines hint); config before locations; loans before
      * dashboards and ledger before exports (cross-application hints); ledger before invoices (same-application hint).
-     * The captured log contains the WARN for the dropped ledger-to-invoices hint and no SHADOW lines.</p>
+     * The captured log contains the WARN for the dropped ledger-to-invoices hint, the INFO lines that list the moved
+     * applications and modules (the same diff as in SHADOW), and no SHADOW lines.</p>
      */
     @Test
     @WireMockStub(scripts = {STUB_TENANT, STUB_ALL_APPS, STUB_DISCOVERY_CORE, STUB_DISCOVERY_CATALOG,
@@ -151,8 +151,17 @@ class OptionalDependencyOrderingIT {
       assertInstalledInOrder(wireMock, LOANS, DASHBOARDS);
       assertInstalledInOrder(wireMock, LEDGER, EXPORTS);
       assertInstalledInOrder(wireMock, LEDGER, INVOICES);
-      assertThat(output.getOut()).contains("[optional-hints] scope=app-ordering-finance-1.0.0 entitle MODULE mode=ON "
-        + "dropped 1 hint edge(s) that would create a cycle: " + FINANCE_DROPPED_LEDGER_INVOICES);
+      assertThat(output.getOut())
+        .contains("[optional-hints] scope=app-ordering-finance-1.0.0 entitle MODULE mode=ON "
+          + "dropped 1 hint edge(s) that would create a cycle: " + FINANCE_DROPPED_LEDGER_INVOICES)
+        .contains("[optional-hints][on] scope=applications ")
+        .contains("baseline 3 layers, hinted 4 layers; 1 moved: app-ordering-reports-1.0.0 from layer 0 to layer 3")
+        .contains("[optional-hints][on] scope=app-ordering-circulation-1.0.0 entitle MODULE "
+          + "baseline 2 levels, hinted 4 levels; 2 moved: ")
+        .contains("mod-ordering-fines-1.0.0 from level 0 to level 2")
+        .contains("mod-ordering-notices-1.0.0 from level 1 to level 3")
+        .contains("[optional-hints][on] scope=app-ordering-finance-1.0.0 entitle MODULE "
+          + "baseline 1 level, hinted 2 levels; 1 moved: mod-ordering-invoices-1.0.0 from level 0 to level 1");
       assertThat(hintLines(output)).noneMatch(line -> line.contains("[shadow]"));
     }
 
@@ -162,8 +171,8 @@ class OptionalDependencyOrderingIT {
      * <p>Inputs: the test tenant and the finance application with two modules, ledger and invoices.</p>
      *
      * <p>Asserts: HTTP 201; both modules are called exactly once; ledger is called before invoices, because the
-     * invoices-to-ledger hint is accepted and the ledger-to-invoices hint is dropped. Exactly one hint line is logged,
-     * a WARN in mode ON that names the dropped edge.</p>
+     * invoices-to-ledger hint is accepted and the ledger-to-invoices hint is dropped. Two hint lines are logged: the
+     * WARN that names the dropped edge, and the INFO line that reports invoices moving from level 0 to level 1.</p>
      */
     @Test
     @WireMockStub(scripts = {STUB_TENANT, STUB_FINANCE_APP, STUB_DISCOVERY_FINANCE, STUB_VALIDATE, STUB_INSTALL})
@@ -175,9 +184,11 @@ class OptionalDependencyOrderingIT {
       assertThat(result.getResponse().getStatus()).isEqualTo(CREATED.value());
       assertEachModuleInstalledOnce(wireMock, FINANCE_MODULES);
       assertInstalledInOrder(wireMock, LEDGER, INVOICES);
-      assertThat(hintLines(output)).singleElement(STRING)
-        .endsWith("[optional-hints] scope=app-ordering-finance-1.0.0 entitle MODULE mode=ON dropped 1 hint edge(s) "
-          + "that would create a cycle: " + FINANCE_DROPPED_LEDGER_INVOICES);
+      assertThat(hintLines(output)).hasSize(2)
+        .anyMatch(line -> line.endsWith("[optional-hints] scope=app-ordering-finance-1.0.0 entitle MODULE mode=ON "
+          + "dropped 1 hint edge(s) that would create a cycle: " + FINANCE_DROPPED_LEDGER_INVOICES))
+        .anyMatch(line -> line.endsWith("[optional-hints][on] scope=app-ordering-finance-1.0.0 entitle MODULE "
+          + "baseline 1 level, hinted 2 levels; 1 moved: mod-ordering-invoices-1.0.0 from level 0 to level 1"));
     }
 
     /**

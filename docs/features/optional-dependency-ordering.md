@@ -64,7 +64,7 @@ flowchart LR
 |------|----------------|----------------|---------|--------------------|
 | `OFF` (default) | Baseline: `requires` and application `dependencies` only | No | None | None |
 | `SHADOW` | Baseline | Yes, only to compare | INFO `[optional-hints][shadow]` line when the order would change; WARN for dropped hints | None; a failed shadow computation is logged as WARN and ignored |
-| `ON` | Hinted order | Yes | WARN for dropped hints; DEBUG for each accepted edge | The consumer waits for its provider; if the provider fails, the consumer is skipped |
+| `ON` | Hinted order | Yes, plus the baseline to report the moves | INFO `[optional-hints][on]` line when the order differs from the baseline, listing the moved modules or applications; WARN for dropped hints; DEBUG for each accepted edge | The consumer waits for its provider; if the provider fails, the consumer is skipped |
 
 The module example of case 1 below, in each mode:
 
@@ -309,4 +309,4 @@ Rollout: keep `OFF` in the release. Run `SHADOW` in lower environments and then 
 
 SHADOW review: before `ON` is set, run `SHADOW` during an entitle or upgrade of a full platform release in a lower environment. Each `[optional-hints][shadow]` INFO line gives the number of levels (modules) or layers (applications) in the baseline and in the hinted ordering, and for every moved id its level or layer before and after the hints (see the reading guide in the examples). Review each changed ordering and each dropped hint. The review fails only if hints change an outcome decided by hard edges, if the shadow computation fails, or if hints invert the core-first order of applications. There is no numeric duration threshold.
 
-Logging: one aggregated WARN per graph build lists the dropped hint edges (consumer -> provider and the optional interfaces that produced them), capped at 50 entries. Accepted and dropped edges are logged per edge at DEBUG.
+Logging: one aggregated WARN per graph build lists the dropped hint edges (consumer -> provider and the optional interfaces that produced them), capped at 50 entries. In `ON`, one INFO line per graph build lists the moved ids with the same wording as SHADOW (`[optional-hints][on] scope=... baseline N levels, hinted M levels; K moved: <id> from level a to level b`); it is not logged when the order is unchanged. Accepted and dropped edges are logged per edge at DEBUG.

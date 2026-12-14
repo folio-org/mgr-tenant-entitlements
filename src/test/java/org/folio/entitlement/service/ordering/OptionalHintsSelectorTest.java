@@ -69,7 +69,7 @@ class OptionalHintsSelectorTest {
   }
 
   @Test
-  void select_on_returnsHintedAndDoesNotEvaluateBaseline() {
+  void select_on_returnsHintedAndComputesBaselineForMoveLog() {
     var baselineCalls = new AtomicInteger();
 
     var result = OptionalHintsSelector.select(ON, SCOPE, UNIT,
@@ -77,7 +77,18 @@ class OptionalHintsSelectorTest {
       () -> hinted(HINTED));
 
     assertThat(result).isEqualTo(HINTED);
-    assertThat(baselineCalls).hasValue(0);
+    assertThat(baselineCalls).hasValue(1);
+  }
+
+  @Test
+  void select_onBaselineThrows_returnsHinted() {
+    var result = OptionalHintsSelector.select(ON, SCOPE, UNIT,
+      () -> {
+        throw new IllegalStateException("baseline failure");
+      },
+      () -> hinted(HINTED));
+
+    assertThat(result).isEqualTo(HINTED);
   }
 
   @Test
