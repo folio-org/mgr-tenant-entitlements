@@ -228,6 +228,9 @@ application:
   async-confirmation:
     timeout: ${ASYNC_CONFIRMATION_TIMEOUT:90m}
     sweep-interval: ${ASYNC_CONFIRMATION_SWEEP_INTERVAL:5m}
+  entitlement-ordering:
+    optional-hints:
+      mode: ${ENTITLEMENT_ORDERING_OPTIONAL_HINTS_MODE:OFF}
 
 folio:
   jpa:

@@ -1,0 +1,61 @@
+{
+  "request": {
+    "method": "GET",
+    "urlPath": "/applications",
+    "headers": {
+      "x-okapi-token": {
+        "matches": ".+"
+      }
+    },
+    "queryParameters": {
+      "query": {
+        "matches": "(?=.*app-ordering-reports-1.0.0).*"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "applicationDescriptors": [
+        {
+          "id": "app-ordering-reports-1.0.0",
+          "name": "app-ordering-reports",
+          "version": "1.0.0",
+          "modules": [
+            {"id": "mod-ordering-dashboards-1.0.0", "name": "mod-ordering-dashboards", "version": "1.0.0"},
+            {"id": "mod-ordering-exports-1.0.0", "name": "mod-ordering-exports", "version": "1.0.0"}
+          ],
+          "moduleDescriptors": [
+            {
+              "id": "mod-ordering-dashboards-1.0.0",
+              "name": "Ordering dashboards",
+              "optional": [
+                {"id": "loans", "version": "1.0"},
+                {"id": "locations", "version": "2.0"}
+              ],
+              "provides": [
+                {"id": "_tenant", "version": "2.0", "interfaceType": "system", "handlers": [{"methods": ["POST"], "pathPattern": "/_/tenant"}]},
+                {"id": "dashboards", "version": "1.0", "handlers": [{"methods": ["GET"], "pathPattern": "/dashboards"}]}
+              ]
+            },
+            {
+              "id": "mod-ordering-exports-1.0.0",
+              "name": "Ordering exports",
+              "optional": [
+                {"id": "ledger", "version": "1.0"}
+              ],
+              "provides": [
+                {"id": "_tenant", "version": "2.0", "interfaceType": "system", "handlers": [{"methods": ["POST"], "pathPattern": "/_/tenant"}]},
+                {"id": "exports", "version": "1.0", "handlers": [{"methods": ["GET"], "pathPattern": "/exports"}]}
+              ]
+            }
+          ]
+        }
+      ],
+      "totalRecords": 1
+    }
+  }
+}

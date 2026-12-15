@@ -26,6 +26,7 @@ Version 2.0. See the file "[LICENSE](LICENSE)" for more information.
   * [Retry configuration](#retry-configuration)
   * [Asynchronous tenant API](#asynchronous-tenant-api)
   * [Flow Engine configuration](#flow-engine-configuration)
+  * [Module ordering with optional dependencies](#module-ordering-with-optional-dependencies)
   * [API Gateway Service Registration](#api-gateway-service-registration)
   * [API Gateway Route Registration](#api-gateway-route-registration)
 * [Kafka Integration](#kafka-integration)
@@ -196,7 +197,7 @@ startup. They are planned for removal in the Vetch flower release.
 | VALIDATION_INTERFACE_INTEGRITY_UPGRADE_ENABLED           | true          |  false   | Enables Interface-Integrity validation for upgrade operations. If false, the validator will not be executed for upgrade.                                                                                                  |
 | VALIDATION_INTERFACE_COLLECTOR_MODE                      | combined      |  false   | Defines how required/provided interfaces are collected from application descriptors for validation. `scoped` means interfaces are collected per application and dependencies, `combined` means all applications together. |
 | VALIDATION_INTERFACE_COLLECTOR_EXCLUDE_ENTITLED_REQUIRED | true          |  false   | If set to `true`, required interfaces of entitled applications will not be collected.                                                                                                                                     |
-| STRICT_EVENT_VALIDATION                                  | false         |  false   | If `true`, a non-optional event consumed by the requested applications must have a producer among the requested or entitled applications, otherwise entitlement fails. If `false`, only a warning is logged.              |
+| STRICT_EVENT_VALIDATION                                  | false         |  false   | If `true`, a non-optional event consumed by the requested applications must have a producer in the validated scope, otherwise the request fails. Scope: entitle — requested applications and their dependencies; upgrade — requested, tenant-entitled and platform-entitled applications; desired state — requested and platform-entitled applications. If `false`, only a warning is logged. |
 
 
 ### Kafka environment variables
@@ -469,6 +470,14 @@ Production:
 FLOW_ENGINE_THREADS_NUM=10
 FLOW_ENGINE_MODULE_INSTALLER_THREADS=6
 ```
+
+### Module ordering with optional dependencies
+
+Modules may declare interfaces they use only as `optional`. With the ordering hints enabled, a compatible provider changed by the same operation is installed before its consumer. See [Optional Dependency Ordering](docs/features/optional-dependency-ordering.md).
+
+| Name                                         | Default value |  Required   | Description |
+|:---------------------------------------------|:--------------|:-----------:|:------------|
+| ENTITLEMENT_ORDERING_OPTIONAL_HINTS_MODE     | OFF           |    false    | Mode of the optional-interface ordering hints: `OFF` ignores module `optional` interfaces, `SHADOW` computes the hinted ordering, executes the current one and logs the difference without failing any flow, `ON` executes the ordering with hints. |
 
 ### API Gateway Service Registration
 
