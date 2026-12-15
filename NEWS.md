@@ -43,6 +43,7 @@
 * Include platform applications automatically in tenant dependency validation ([MGRENTITLE-212](https://folio-org.atlassian.net/browse/MGRENTITLE-212))
 * Send `x-okapi-egress-use-gateway: true` on module tenant API calls ([MGRENTITLE-229](https://folio-org.atlassian.net/browse/MGRENTITLE-229))
 * Handle brief connectivity interruptions during Postgres reboots (EUREKA-935)
+* Treat optional dependencies as ordering hints ([MGRENTITLE-231](https://folio-org.atlassian.net/browse/MGRENTITLE-231))
 ---
 
 ## Version `4.0.0` (16.04.2026)

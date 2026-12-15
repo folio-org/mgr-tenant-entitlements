@@ -1,0 +1,60 @@
+{
+  "request": {
+    "method": "GET",
+    "urlPath": "/applications",
+    "headers": {
+      "x-okapi-token": {
+        "matches": ".+"
+      }
+    },
+    "queryParameters": {
+      "query": {
+        "matches": "(?=.*app-ordering-finance-1.0.0).*"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "applicationDescriptors": [
+        {
+          "id": "app-ordering-finance-1.0.0",
+          "name": "app-ordering-finance",
+          "version": "1.0.0",
+          "modules": [
+            {"id": "mod-ordering-ledger-1.0.0", "name": "mod-ordering-ledger", "version": "1.0.0"},
+            {"id": "mod-ordering-invoices-1.0.0", "name": "mod-ordering-invoices", "version": "1.0.0"}
+          ],
+          "moduleDescriptors": [
+            {
+              "id": "mod-ordering-ledger-1.0.0",
+              "name": "Ordering ledger",
+              "optional": [
+                {"id": "invoices", "version": "1.0"}
+              ],
+              "provides": [
+                {"id": "_tenant", "version": "2.0", "interfaceType": "system", "handlers": [{"methods": ["POST"], "pathPattern": "/_/tenant"}]},
+                {"id": "ledger", "version": "1.0", "handlers": [{"methods": ["GET"], "pathPattern": "/ledger"}]}
+              ]
+            },
+            {
+              "id": "mod-ordering-invoices-1.0.0",
+              "name": "Ordering invoices",
+              "optional": [
+                {"id": "ledger", "version": "1.0"}
+              ],
+              "provides": [
+                {"id": "_tenant", "version": "2.0", "interfaceType": "system", "handlers": [{"methods": ["POST"], "pathPattern": "/_/tenant"}]},
+                {"id": "invoices", "version": "1.0", "handlers": [{"methods": ["GET"], "pathPattern": "/invoices"}]}
+              ]
+            }
+          ]
+        }
+      ],
+      "totalRecords": 1
+    }
+  }
+}

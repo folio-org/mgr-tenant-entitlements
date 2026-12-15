@@ -26,6 +26,7 @@ Version 2.0. See the file "[LICENSE](LICENSE)" for more information.
   * [Retry configuration](#retry-configuration)
   * [Asynchronous tenant API](#asynchronous-tenant-api)
   * [Flow Engine configuration](#flow-engine-configuration)
+  * [Module ordering with optional dependencies](#module-ordering-with-optional-dependencies)
   * [API Gateway Service Registration](#api-gateway-service-registration)
   * [API Gateway Route Registration](#api-gateway-route-registration)
 * [Kafka Integration](#kafka-integration)
@@ -469,6 +470,14 @@ Production:
 FLOW_ENGINE_THREADS_NUM=10
 FLOW_ENGINE_MODULE_INSTALLER_THREADS=6
 ```
+
+### Module ordering with optional dependencies
+
+Modules may declare interfaces they use only as `optional`. With the ordering hints enabled, a compatible provider changed by the same operation is installed before its consumer. See [Optional Dependency Ordering](docs/features/optional-dependency-ordering.md).
+
+| Name                                         | Default value |  Required   | Description |
+|:---------------------------------------------|:--------------|:-----------:|:------------|
+| ENTITLEMENT_ORDERING_OPTIONAL_HINTS_MODE     | OFF           |    false    | Mode of the optional-interface ordering hints: `OFF` ignores module `optional` interfaces, `SHADOW` computes the hinted ordering, executes the current one and logs the difference without failing any flow, `ON` executes the ordering with hints. |
 
 ### API Gateway Service Registration
 

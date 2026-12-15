@@ -303,6 +303,13 @@
         "essential": false
       },
       {
+        "name": "ENTITLEMENT_ORDERING_OPTIONAL_HINTS_MODE",
+        "value": "OFF",
+        "description": "Mode of the optional-interface ordering hints. OFF (default) ignores module optional interfaces; SHADOW computes the hinted ordering, executes the current ordering and logs the difference, never failing a flow; ON executes the ordering with hints",
+        "type": "FUNCTIONAL",
+        "essential": false
+      },
+      {
         "name": "FLOW_ENGINE_THREADS_NUM",
         "value": "4",
         "description": "Number of threads in the flow engine executor pool; controls overall parallelism of entitlement flow stages",
