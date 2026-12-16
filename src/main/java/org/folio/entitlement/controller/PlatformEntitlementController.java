@@ -2,6 +2,7 @@ package org.folio.entitlement.controller;
 
 import static org.folio.common.utils.CollectionUtils.toStream;
 import static org.folio.entitlement.domain.dto.EntitlementRequestType.PLATFORM_ENTITLE;
+import static org.folio.entitlement.domain.dto.EntitlementRequestType.PLATFORM_REVOKE;
 import static org.folio.entitlement.domain.dto.EntitlementRequestType.PLATFORM_UPGRADE;
 import static org.springframework.http.HttpStatus.CREATED;
 
@@ -35,6 +36,13 @@ public class PlatformEntitlementController extends BaseController implements Pla
   public ResponseEntity<ExtendedPlatformEntitlements> upgradePlatformEntitlement(
     PlatformEntitlementRequestBody request, String token) {
     var result = entitlementService.performRequest(createRequest(request, PLATFORM_UPGRADE, token));
+    return ResponseEntity.ok(buildResponse(result));
+  }
+
+  @Override
+  public ResponseEntity<ExtendedPlatformEntitlements> revokePlatformEntitlement(
+    PlatformEntitlementRequestBody request, String token) {
+    var result = entitlementService.performRequest(createRequest(request, PLATFORM_REVOKE, token));
     return ResponseEntity.ok(buildResponse(result));
   }
 

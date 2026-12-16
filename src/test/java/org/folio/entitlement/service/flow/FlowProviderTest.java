@@ -3,6 +3,7 @@ package org.folio.entitlement.service.flow;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.folio.entitlement.domain.dto.EntitlementRequestType.ENTITLE;
 import static org.folio.entitlement.domain.dto.EntitlementRequestType.PLATFORM_ENTITLE;
+import static org.folio.entitlement.domain.dto.EntitlementRequestType.PLATFORM_REVOKE;
 import static org.folio.entitlement.domain.dto.EntitlementRequestType.PLATFORM_UPGRADE;
 import static org.folio.entitlement.domain.dto.EntitlementRequestType.REVOKE;
 import static org.folio.entitlement.domain.dto.EntitlementRequestType.STATE;
@@ -31,6 +32,7 @@ class FlowProviderTest {
   @Mock private DesiredStateFlowFactory stateFlowFactory;
   @Mock private PlatformEntitleFlowFactory platformEntitleFlowFactory;
   @Mock private PlatformUpgradeFlowFactory platformUpgradeFlowFactory;
+  @Mock private PlatformRevokeFlowFactory platformRevokeFlowFactory;
 
   @AfterEach
   void tearDown() {
@@ -97,6 +99,17 @@ class FlowProviderTest {
     var request = EntitlementRequest.builder().type(PLATFORM_UPGRADE).build();
     var flow = Flow.builder().id("test-flow").build();
     when(platformUpgradeFlowFactory.createFlow(request)).thenReturn(flow);
+
+    var result = flowProvider.createFlow(request);
+
+    assertThat(result).isEqualTo(flow);
+  }
+
+  @Test
+  void createFlow_positive_platformRevokeFlow() {
+    var request = EntitlementRequest.builder().type(PLATFORM_REVOKE).build();
+    var flow = Flow.builder().id("test-flow").build();
+    when(platformRevokeFlowFactory.createFlow(request)).thenReturn(flow);
 
     var result = flowProvider.createFlow(request);
 

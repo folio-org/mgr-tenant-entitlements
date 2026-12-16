@@ -18,6 +18,7 @@ public class ApplicationStageContext extends IdentifiableStageContext {
   public static final String PARAM_MODULE_DISCOVERY_DATA = "moduleDiscoveryData";
   public static final String PARAM_PLATFORM_NEWLY_ENTITLED = "platformNewlyEntitled";
   public static final String PARAM_PLATFORM_DEPENDENCIES_PREEXISTING = "platformDependenciesPreexisting";
+  public static final String PARAM_PLATFORM_APPLICATION_REVOKING = "platformApplicationRevoking";
 
   public static final String PARAM_ENTITLED_APPLICATION_ID = "entitledApplicationId";
   public static final String PARAM_ENTITLED_APPLICATION_DESCRIPTOR = "entitledApplicationDescriptor";
@@ -181,5 +182,13 @@ public class ApplicationStageContext extends IdentifiableStageContext {
 
   public boolean isPlatformDependenciesPreexisting() {
     return Boolean.TRUE.equals(context.get(PARAM_PLATFORM_DEPENDENCIES_PREEXISTING));
+  }
+
+  public void withPlatformApplicationRevoking() {
+    context.put(PARAM_PLATFORM_APPLICATION_REVOKING, true);
+  }
+
+  public boolean isPlatformApplicationRevoking() {
+    return Boolean.TRUE.equals(context.get(PARAM_PLATFORM_APPLICATION_REVOKING));
   }
 }

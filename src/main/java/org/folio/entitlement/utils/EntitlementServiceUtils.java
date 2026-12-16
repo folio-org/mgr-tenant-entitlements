@@ -182,6 +182,7 @@ public class EntitlementServiceUtils {
       case REVOKE -> EntitlementType.REVOKE;
       case PLATFORM_ENTITLE -> EntitlementType.PLATFORM_ENTITLE;
       case PLATFORM_UPGRADE -> EntitlementType.PLATFORM_UPGRADE;
+      case PLATFORM_REVOKE -> EntitlementType.PLATFORM_REVOKE;
       default -> throw new IllegalArgumentException("Entitlement type cannot be mapped from entitlement request type: "
         + type);
     };

@@ -6,7 +6,7 @@ import lombok.Value;
 import org.folio.entitlement.domain.dto.EntitlementRequestType;
 
 /**
- * A deployment-wide request to entitle or upgrade a platform-scoped application. It has no tenant.
+ * A deployment-wide request to entitle, upgrade or revoke a platform-scoped application. It has no tenant.
  */
 @Value
 @Builder
@@ -19,7 +19,7 @@ public class PlatformEntitlementRequest {
 
   /**
    * {@code PLATFORM_ENTITLE} to entitle the application for the first time, {@code PLATFORM_UPGRADE} to replace the
-   * entitled version.
+   * entitled version, {@code PLATFORM_REVOKE} to remove the entitlement.
    */
   EntitlementRequestType type;
 

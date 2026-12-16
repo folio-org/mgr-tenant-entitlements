@@ -7,10 +7,11 @@ import static org.folio.entitlement.domain.dto.EntitlementRequestType.PLATFORM_U
 import static org.folio.entitlement.service.flow.PlatformTestValues.platformContext;
 import static org.folio.entitlement.service.flow.PlatformTestValues.platformRequest;
 import static org.folio.entitlement.support.TestConstants.OKAPI_TOKEN;
-import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.Set;
 import org.folio.entitlement.domain.entity.PlatformApplicationDependencyEntity;
 import org.folio.entitlement.exception.RequestValidationException;
 import org.folio.entitlement.repository.PlatformApplicationDependencyRepository;
@@ -23,14 +24,14 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 @UnitTest
 @ExtendWith(MockitoExtension.class)
-class PlatformDependentsValidatorTest {
+class UpgradePlatformDependentsValidatorTest {
 
-  @InjectMocks private PlatformDependentsValidator validator;
+  @InjectMocks private UpgradePlatformDependentsValidator validator;
   @Mock private PlatformApplicationDependencyRepository dependencyRepository;
 
   @Test
   void execute_positive_upgradeSatisfiesEveryDependent() {
-    when(dependencyRepository.findByParentNameIn(List.of("platform-base"))).thenReturn(List.of(
+    when(dependencyRepository.findRequiredByParentNameIn(Set.of("platform-base"))).thenReturn(List.of(
       dependent("platform-app-1.0.0", "platform-base", "^1.0.0"),
       dependent("platform-app2-1.0.0", "platform-base", ">=1.0.0")));
     var context = platformContext(platformRequest(PLATFORM_UPGRADE, OKAPI_TOKEN, "platform-base-1.5.0"));
@@ -40,7 +41,7 @@ class PlatformDependentsValidatorTest {
 
   @Test
   void execute_positive_upgradeWithoutDependents() {
-    when(dependencyRepository.findByParentNameIn(List.of("platform-base"))).thenReturn(List.of());
+    when(dependencyRepository.findRequiredByParentNameIn(Set.of("platform-base"))).thenReturn(List.of());
     var context = platformContext(platformRequest(PLATFORM_UPGRADE, OKAPI_TOKEN, "platform-base-2.0.0"));
 
     assertThatCode(() -> validator.execute(context)).doesNotThrowAnyException();
@@ -48,7 +49,7 @@ class PlatformDependentsValidatorTest {
 
   @Test
   void execute_positive_dependentUpgradedByTheSameRequestIsSkipped() {
-    when(dependencyRepository.findByParentNameIn(anyList())).thenReturn(List.of(
+    when(dependencyRepository.findRequiredByParentNameIn(anyCollection())).thenReturn(List.of(
       dependent("platform-app-1.0.0", "platform-base", "^1.0.0")));
     var context = platformContext(
       platformRequest(PLATFORM_UPGRADE, OKAPI_TOKEN, "platform-base-2.0.0", "platform-app-2.0.0"));
@@ -58,7 +59,7 @@ class PlatformDependentsValidatorTest {
 
   @Test
   void execute_negative_oneDependentIsNotSatisfiedRejectsWholeUpgrade() {
-    when(dependencyRepository.findByParentNameIn(List.of("platform-base"))).thenReturn(List.of(
+    when(dependencyRepository.findRequiredByParentNameIn(Set.of("platform-base"))).thenReturn(List.of(
       dependent("platform-app-1.0.0", "platform-base", "^1.0.0"),
       dependent("platform-app2-1.0.0", "platform-base", "^2.0.0")));
     var context = platformContext(platformRequest(PLATFORM_UPGRADE, OKAPI_TOKEN, "platform-base-2.0.0"));
@@ -73,16 +74,6 @@ class PlatformDependentsValidatorTest {
           assertThat(parameter.getValue())
             .isEqualTo("Requires platform-base ^1.0.0, which the upgrade to 2.0.0 does not satisfy");
         }));
-  }
-
-  @Test
-  void execute_positive_optionalDependentIsNotChecked() {
-    var optional = dependent("platform-app-1.0.0", "platform-base", "^1.0.0");
-    optional.setOptional(true);
-    when(dependencyRepository.findByParentNameIn(List.of("platform-base"))).thenReturn(List.of(optional));
-    var context = platformContext(platformRequest(PLATFORM_UPGRADE, OKAPI_TOKEN, "platform-base-2.0.0"));
-
-    assertThatCode(() -> validator.execute(context)).doesNotThrowAnyException();
   }
 
   private static PlatformApplicationDependencyEntity dependent(String applicationId, String parentName,

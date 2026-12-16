@@ -7,5 +7,6 @@ public enum EntityFlowEntitlementType {
   UPGRADE,
   STATE,
   PLATFORM_ENTITLE,
-  PLATFORM_UPGRADE
+  PLATFORM_UPGRADE,
+  PLATFORM_REVOKE
 }
