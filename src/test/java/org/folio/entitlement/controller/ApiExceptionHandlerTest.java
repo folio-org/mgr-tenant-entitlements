@@ -21,6 +21,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 import static org.springframework.http.HttpHeaders.CACHE_CONTROL;
+import static org.springframework.http.HttpHeaders.RETRY_AFTER;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 import static org.springframework.http.MediaType.TEXT_PLAIN;
@@ -411,6 +412,42 @@ class ApiExceptionHandlerTest {
   }
 
   @Test
+  void handleStageExecutionException_positive_cancelledFlowDueToLockConflict() throws Exception {
+    var failedFlow = failedInstallationFlow(CANCEL_ON_ERROR, new LockConflictStage());
+
+    when(testService.execute()).then(inv -> executeFlow(failedFlow));
+
+    mockMvc.perform(get("/tests")
+        .queryParam("query", "cql.allRecords=1")
+        .contentType(APPLICATION_JSON))
+      .andExpect(status().isConflict())
+      .andExpect(header().string(RETRY_AFTER, is("30")))
+      .andExpect(jsonPath("$.total_records", is(1)))
+      .andExpect(jsonPath("$.errors[0].message",
+        is("A platform entitlement operation is in progress, retry later")))
+      .andExpect(jsonPath("$.errors[0].type", is("EntitlementFlowInProgressException")))
+      .andExpect(jsonPath("$.errors[0].code", is("service_error")));
+  }
+
+  @Test
+  void handleStageExecutionException_positive_failedFlowDueToLockConflict() throws Exception {
+    var failedFlow = failedInstallationFlow(IGNORE_ON_ERROR, new LockConflictStage());
+
+    when(testService.execute()).then(inv -> executeFlow(failedFlow));
+
+    mockMvc.perform(get("/tests")
+        .queryParam("query", "cql.allRecords=1")
+        .contentType(APPLICATION_JSON))
+      .andExpect(status().isConflict())
+      .andExpect(header().string(RETRY_AFTER, is("30")))
+      .andExpect(jsonPath("$.total_records", is(1)))
+      .andExpect(jsonPath("$.errors[0].message",
+        is("A platform entitlement operation is in progress, retry later")))
+      .andExpect(jsonPath("$.errors[0].type", is("EntitlementFlowInProgressException")))
+      .andExpect(jsonPath("$.errors[0].code", is("service_error")));
+  }
+
+  @Test
   void handleStageExecutionException_positive_cancelledFlowAndCancelledStage() throws Exception {
     var failedFlow = failedInstallationFlow(CANCEL_ON_ERROR, new NegativeStage2());
     var failedStage = new FlowStage()
@@ -607,6 +644,19 @@ class ApiExceptionHandlerTest {
     @Override
     public String toString() {
       return "NegativeStage2";
+    }
+  }
+
+  private static final class LockConflictStage implements Stage<StageContext> {
+
+    @Override
+    public void execute(StageContext context) {
+      throw new EntitlementFlowInProgressException("A platform entitlement operation is in progress, retry later", 30);
+    }
+
+    @Override
+    public String toString() {
+      return "LockConflictStage";
     }
   }
 }
