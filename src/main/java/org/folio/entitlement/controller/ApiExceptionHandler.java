@@ -263,6 +263,15 @@ public class ApiExceptionHandler {
   @ExceptionHandler(StageExecutionException.class)
   public ResponseEntity<ErrorResponse> handleStageExecutionException(StageExecutionException exception) {
     var stageResults = exception.getStageResults();
+    var lastFailedStageError = findLastFailedStage(stageResults).map(StageResult::getError).orElse(null);
+    if (lastFailedStageError instanceof EntitlementFlowInProgressException flowInProgressException) {
+      return handleEntitlementFlowInProgressException(flowInProgressException);
+    }
+    return buildStageExecutionErrorResponse(exception, stageResults);
+  }
+
+  private ResponseEntity<ErrorResponse> buildStageExecutionErrorResponse(StageExecutionException exception,
+    List<StageResult> stageResults) {
     if (CollectionUtils.isEmpty(stageResults)) {
       logException(WARN, exception);
       return buildResponseEntity(exception, INTERNAL_SERVER_ERROR, SERVICE_ERROR);
