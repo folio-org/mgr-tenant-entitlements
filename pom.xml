@@ -54,7 +54,7 @@
     <mockito.version>5.25.0</mockito.version>
     <testcontainer.version>2.0.5</testcontainer.version>
     <awaitility.version>4.4.0</awaitility.version>
-    <wiremock.version>3.13.2</wiremock.version>
+    <wiremock.version>3.13.3</wiremock.version>
 
     <!-- Plugins versions -->
     <maven-checkstyle.version>14.5.0</maven-checkstyle.version>
